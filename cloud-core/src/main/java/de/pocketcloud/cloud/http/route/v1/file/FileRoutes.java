@@ -25,6 +25,9 @@ import java.util.stream.Stream;
 @ApiVersion(1)
 public final class FileRoutes {
 
+    /** Written by the cloud into every server folder; holds the cloud network key, so it never leaves the node. */
+    private static final java.util.Set<String> SECRET = java.util.Set.of(".env");
+
     /** Bigger files are not served or accepted (the HTTP server aggregates at most 10 MB per request). */
     private static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
 
@@ -88,6 +91,7 @@ public final class FileRoutes {
             throw new HttpException(409, "The template is not replicated yet, try again in a few seconds.");
         int copied = 0;
         for (var element : body.getAsJsonArray("plugins")) {
+            if (!element.isJsonPrimitive()) throw new HttpException(400, "plugins must be a list of names.");
             Path source = resolve(library, element.getAsString());
             if (source.equals(library) || !Files.exists(source)) throw new HttpException(400, "Not in the plugin library: " + element.getAsString());
             Path dest = target.resolve(library.relativize(source).toString());
@@ -166,6 +170,9 @@ public final class FileRoutes {
         String clean = relative == null ? "" : relative.replace('\\', '/').replaceAll("^/+", "");
         Path path = base.resolve(clean).normalize();
         if (!path.startsWith(base)) throw new HttpException(400, "Path outside of the folder.");
+        for (Path part : base.relativize(path)) {
+            if (SECRET.contains(part.toString())) throw new HttpException(403, part + " is not available here (it contains secrets).");
+        }
         try {
             if (Files.exists(path) && Files.exists(base) && !path.toRealPath().startsWith(base.toRealPath()))
                 throw new HttpException(400, "Path outside of the folder.");
@@ -182,7 +189,7 @@ public final class FileRoutes {
                 JsonArray entries = new JsonArray();
                 if (Files.isDirectory(path)) {
                     try (Stream<Path> list = Files.list(path)) {
-                        for (Path p : list.sorted(Comparator.comparing((Path x) -> !Files.isDirectory(x)).thenComparing(x -> x.getFileName().toString().toLowerCase())).toList()) {
+                        for (Path p : list.filter(x -> !SECRET.contains(x.getFileName().toString())).sorted(Comparator.comparing((Path x) -> !Files.isDirectory(x)).thenComparing(x -> x.getFileName().toString().toLowerCase())).toList()) {
                             BasicFileAttributes attrs = Files.readAttributes(p, BasicFileAttributes.class);
                             JsonObject entry = new JsonObject();
                             entry.addProperty("name", p.getFileName().toString());

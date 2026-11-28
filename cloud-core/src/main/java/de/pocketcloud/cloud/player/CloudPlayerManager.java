@@ -24,6 +24,9 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
     private final Map<String, CloudPlayer> players = new ConcurrentHashMap<>();
     private final Map<String, CloudPlayer> playersByXuid = new ConcurrentHashMap<>();
     private final Map<UUID, CloudPlayer> playersByUuid = new ConcurrentHashMap<>();
+    /** name → last update from another node; a full report built just before that update must not remove it */
+    private final Map<String, Long> lastRemoteUpdate = new ConcurrentHashMap<>();
+    private static final long REPORT_GRACE_MS = 10_000;
 
     @Override
     public void add(ICloudPlayer player) {
@@ -113,6 +116,7 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
      * node are informed; the other node already published the change.
      */
     public void applyRemote(CloudPlayer incoming, String fromNode) {
+        lastRemoteUpdate.put(incoming.name(), System.currentTimeMillis());
         CloudPlayer existing = players.get(incoming.name());
         if (existing != null) {
             existing.applyRemote(incoming);
@@ -183,7 +187,10 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
     /** Full report of a node: its players that it did not report are gone there. */
     public int removeUnreported(String node, Set<String> reported) {
         int removed = 0;
+        long recent = System.currentTimeMillis() - REPORT_GRACE_MS;
+        lastRemoteUpdate.values().removeIf(t -> t < recent);
         for (CloudPlayer player : List.copyOf(players.values())) {
+            if (lastRemoteUpdate.containsKey(player.name())) continue;
             if (!reported.contains(player.name()) && node.equals(ownerNode(player))) {
                 removeSilently(player);
                 removed++;

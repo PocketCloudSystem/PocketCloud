@@ -216,6 +216,8 @@ public final class PlayerHistory {
             List<Record> list = GSON.fromJson(Files.readString(FILE), new TypeToken<List<Record>>() {}.getType());
             if (list == null) return;
             for (Record r : list) {
+                if (r == null || r.name == null) continue; // a broken entry must not drop the whole history
+                if (r.sessions == null) r.sessions = new ArrayList<>();
                 // sessions still open from the last run ended when the player was last seen
                 if (r.online()) r.sessions.getLast().end = Math.max(r.sessions.getLast().start, r.lastSeen);
                 RECORDS.put(r.name.toLowerCase(Locale.ROOT), r);

@@ -105,8 +105,12 @@ public final class PanelRoutes {
         if (PanelUsers.check(user.name(), current).isEmpty()) throw new HttpException(400, "The current password is wrong.");
         String password = body.has("password") ? body.get("password").getAsString() : "";
         if (password.isEmpty()) throw new HttpException(400, "Missing the new password.");
-        PanelUsers.save(user.name(), password, null);
-        response.json(json -> json.addProperty("message", "Password changed."));
+        PanelUsers.save(user.name(), password, null); // ends every session of the user, so open a new one for this browser
+        String prefix = PocketCloud.instance().httpServer().router().routePrefix();
+        response.cookie(PanelSessions.COOKIE, PanelSessions.create(user.name()), c -> c.path(prefix.isEmpty() ? "/" : prefix)
+                .httpOnly(true).sameSite(CookieBuilder.SameSite.STRICT).maxAge(PanelSessions.LIFETIME.toSeconds())
+                .secure(PocketCloud.instance().config().httpServer().ssl().enabled()));
+        response.json(json -> json.addProperty("message", "Password changed. Other sessions were signed out."));
     }
 
     @DeleteRoute("/panel-api/users/{name}")

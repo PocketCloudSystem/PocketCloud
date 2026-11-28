@@ -123,13 +123,18 @@ public final class PanelUsers {
 
     /** Head: a user changed on another node; stores it and sends the list to all nodes. */
     public static synchronized void putLocal(User user) {
-        load().put(user.name().toLowerCase(Locale.ROOT), user);
+        User old = load().put(user.name().toLowerCase(Locale.ROOT), user);
         write();
+        // a new password must end the sessions that were opened with the old one, on every node (also here)
+        if (old != null && !old.equals(user)) PanelSessions.removeUser(user.name());
     }
 
     public static synchronized boolean removeLocal(String name) {
         boolean removed = load().remove(name.toLowerCase(Locale.ROOT)) != null;
-        if (removed) write();
+        if (removed) {
+            write();
+            PanelSessions.removeUser(name);
+        }
         return removed;
     }
 
