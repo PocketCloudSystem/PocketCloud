@@ -37,6 +37,19 @@ after a restart. CPU and memory are those of that node's cloud process; players 
 The buttons at the top switch between light and dark (default: the system setting) and between German and
 English (default: the browser language). Both choices are kept in the browser. Messages from the server stay English.
 
+## Resource limits
+
+Hard CPU and memory limits with Linux cgroups (v1 or v2, the cloud must run as root):
+
+- **Per server** (server page, *Limits*): CPU in percent of one core (150 = 1.5 cores) and memory in MB. They apply at
+  once and last until the server stops. Needs the `servers` right.
+- **Per node** (Nodes page, *Limits for all servers*): caps all servers of the node together. Saved in `node.yml`
+  (`serversCpuLimit`, `serversMemoryLimitMb`) and applied at once. Needs `admin`.
+
+Each node uses its own group `pocketcloud-<node>` with one subgroup per server, so two nodes on one machine do not
+share limits. Above a memory limit the kernel kills the server, so keep it above the template's `maxMemory` (heap)
+plus some overhead. Without root the pages say that limits are not available.
+
 ## Users and roles
 
 The panel only accepts panel users (the auth-key still works for the REST API as bearer token). Manage them in the

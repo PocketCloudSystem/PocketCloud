@@ -371,3 +371,7 @@ tbody tr { animation: fade .3s ease both; transition: background .15s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+details.limits { border-top: 1px solid var(--border); padding-top: 10px; }
+details.limits summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+details.limits[open] summary { margin-bottom: 10px; }

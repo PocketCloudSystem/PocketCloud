@@ -1,5 +1,9 @@
 package de.pocketcloud.cloud.http.route.v1.node;
 
+import de.pocketcloud.cloud.cluster.NodeConfig;
+import de.pocketcloud.cloud.http.annotation.PutRoute;
+import de.pocketcloud.cloud.http.route.v1.server.LimitsJson;
+import de.pocketcloud.cloud.server.util.ResourceLimits;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.pocketcloud.cloud.PocketCloud;
@@ -146,6 +150,9 @@ public final class NodeRoutes {
             json.addProperty("health", "ALIVE");
             json.addProperty("version", VersionInfo.VERSION);
             json.addProperty("maxMemoryMb", PocketCloud.instance().nodeConfig().maxMemoryMb());
+            json.addProperty("serversCpuLimit", PocketCloud.instance().nodeConfig().serversCpuLimit());
+            json.addProperty("serversMemoryLimitMb", PocketCloud.instance().nodeConfig().serversMemoryLimitMb());
+            json.addProperty("limitsSupported", ResourceLimits.supported() == null);
             json.addProperty("startedAt", cluster.election().startedAt());
             json.addProperty("cpu", PocketCloud.instance().performanceStats().systemCpuUsage());
             return json;
@@ -171,6 +178,27 @@ public final class NodeRoutes {
         if (maxMemory instanceof Number n) json.addProperty("maxMemoryMb", n.longValue());
         Object cpu = stats.get("cpu");
         if (cpu instanceof Number n) json.addProperty("cpu", n.doubleValue());
+        if (stats.get("serversCpuLimit") instanceof Number n) json.addProperty("serversCpuLimit", n.longValue());
+        if (stats.get("serversMemoryLimitMb") instanceof Number n) json.addProperty("serversMemoryLimitMb", n.longValue());
+        if (stats.get("limitsSupported") instanceof Boolean b) json.addProperty("limitsSupported", b);
         return json;
+    }
+
+    /**
+     * Hard limits for all servers of a node together: {@code {"cpuPercent": 400, "memoryMb": 8192}} (0 = none).
+     * Answered by that node (forwarded), stored in its node.yml and applied at once.
+     */
+    @PutRoute("/nodes/{name}/limits")
+    public void limits(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        if (!name.equals(PocketCloud.instance().cluster().nodeName())) throw new HttpException(503, "Node " + name + " did not take the request.");
+        String reason = ResourceLimits.supported();
+        if (reason != null) throw new HttpException(501, "Limits do not work on " + name + ": " + reason);
+        ResourceLimits.Limits limits = LimitsJson.read(request);
+        NodeConfig config = PocketCloud.instance().nodeConfig();
+        config.serversCpuLimit(limits.cpuPercent());
+        config.serversMemoryLimitMb(limits.memoryMb());
+        config.save();
+        ResourceLimits.applyNode();
+        response.json(json -> json.addProperty("message", "Limits of " + name + " saved."));
     }
 }

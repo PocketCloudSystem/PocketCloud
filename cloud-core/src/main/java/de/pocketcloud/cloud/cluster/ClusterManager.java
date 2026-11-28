@@ -519,6 +519,9 @@ public final class ClusterManager {
         Runtime rt = Runtime.getRuntime();
         stats.put("usedMemoryMb", (rt.totalMemory() - rt.freeMemory()) / 1024 / 1024);
         stats.put("maxMemoryMb", (long) nodeConfig().maxMemoryMb());
+        stats.put("serversCpuLimit", (long) nodeConfig().serversCpuLimit());
+        stats.put("serversMemoryLimitMb", (long) nodeConfig().serversMemoryLimitMb());
+        stats.put("limitsSupported", de.pocketcloud.cloud.server.util.ResourceLimits.supported() == null);
         stats.put("servers", PocketCloud.instance().servers().serverCount());
         stats.put("cpu", PocketCloud.instance().performanceStats().systemCpuUsage());
         for (ClusterModule module : modules) module.heartbeatStats(stats);

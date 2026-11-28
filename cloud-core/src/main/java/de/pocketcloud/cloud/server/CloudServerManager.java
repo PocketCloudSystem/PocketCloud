@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.server;
 
+import de.pocketcloud.cloud.server.util.ResourceLimits;
 import de.pocketcloud.api.CloudAPI;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.server.ICloudServer;
@@ -116,6 +117,7 @@ public final class CloudServerManager implements Tickable, IWriteServerProvider 
         serverStartQueue.remove(cloudServer);
         ServerUtils.removeId(cloudServer.template(), cloudServer.id());
         cloudServer.node().releasePort(cloudServer.data().port());
+        if (!cloudServer.remote()) ResourceLimits.detach(cloudServer.name());
         lastServerStopTime = System.currentTimeMillis();
         cloudServer.markForRemoval().syncOut();
         PocketCloud.instance().players().handleServerRemoved(cloudServer);

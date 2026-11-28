@@ -38,6 +38,14 @@ public final class NodeConfig extends OkaeriConfig implements ICloudConfig {
     @Comment({"Memory in MB this node may use for servers. 0 = no limit."})
     private int maxMemoryMb = 0;
 
+    @Comment({"Hard CPU limit for all servers of this node together, in percent of one core (400 = 4 cores).",
+            "0 = no limit. Needs root on Linux (cgroups). Can be changed at runtime with 'node limit'."})
+    private int serversCpuLimit = 0;
+
+    @Comment({"Hard memory limit in MB for all servers of this node together (the kernel kills a server above it).",
+            "0 = no limit. Needs root on Linux (cgroups)."})
+    private int serversMemoryLimitMb = 0;
+
     @Comment({"Nodes to contact when joining (host:port). Filled automatically by --join."})
     private List<String> seeds = new ArrayList<>();
 
@@ -54,6 +62,8 @@ public final class NodeConfig extends OkaeriConfig implements ICloudConfig {
         }
 
         if (maxMemoryMb < 0) maxMemoryMb = 0;
+        if (serversCpuLimit < 0) serversCpuLimit = 0;
+        if (serversMemoryLimitMb < 0) serversMemoryLimitMb = 0;
         if (seeds == null) seeds = new ArrayList<>();
     }
 }

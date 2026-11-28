@@ -222,6 +222,7 @@ public final class ServerRecovery implements ClusterModule {
                 new CloudServerData(uuid, ServerAddresses.publicAddress(), record.port, template.settings().maxPlayerCount()),
                 new CloudServerStorage(uuid));
         server.data().processId(record.pid);
+        de.pocketcloud.cloud.server.util.ResourceLimits.attach(server, record.pid);
         // STARTING until the bridge reconnects; the startup timeout kills the process if it never does.
         server.startTime(Instant.now());
         if (!servers.adopt(server)) {

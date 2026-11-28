@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { Console } from '../components/Console.jsx';
 import { FileBrowser } from '../components/FileBrowser.jsx';
+import { LimitsForm } from '../components/LimitsForm.jsx';
 import { Badge, ConfirmButton, ErrorNote, Meter } from '../components/ui.jsx';
 import { navigate } from '../router.js';
 import { act, bytes, duration, pct, usePoll } from '../util.js';
@@ -10,6 +11,7 @@ import { ArrowLeft, Power, Save, Square } from 'lucide-preact';
 export function Server({ name }) {
   const path = `/v1/servers/${encodeURIComponent(name)}`;
   const info = usePoll(() => api(path), 3000, [name]);
+  const limits = usePoll(() => api(path + '/limits'), 30000, [name]);
   const s = info.data;
   const d = s?.data || {};
   const gone = info.error?.status === 404;
@@ -62,6 +64,12 @@ export function Server({ name }) {
 
       {!gone && <Console stream={`/panel-api/servers/${encodeURIComponent(name)}/console`}
                           run={(command) => api(path + '/dispatch', { method: 'POST', body: { command } })} />}
+      {s && limits.data && (
+        <div class="card">
+          <LimitsForm path={path + '/limits'} value={limits.data} supported={limits.data.supported} reason={limits.data.reason}
+                      title={t('Limits')} hint={t('Hard limits for this server until it stops. Above the memory limit the server is killed, so keep it above the template memory.')} onSaved={limits.reload} />
+        </div>
+      )}
       {s && <FileBrowser api={path + '/files'} title={t('Server files (read only)')} />}
     </section>
   );

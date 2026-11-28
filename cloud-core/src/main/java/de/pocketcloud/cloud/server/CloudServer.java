@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.server;
 
+import de.pocketcloud.cloud.server.util.ResourceLimits;
 import de.pocketcloud.api.CloudAPI;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.player.ICloudPlayer;
@@ -209,6 +210,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
                         logger.debug("pid-Lookup succeeded after {} tries, set pid to {}", lastPidLookupCounter, pid.get());
                         pidLookupDone = true;
                         data.processId(pid.get());
+                        ResourceLimits.attach(this, pid.get());
                     }
                 });
             }
