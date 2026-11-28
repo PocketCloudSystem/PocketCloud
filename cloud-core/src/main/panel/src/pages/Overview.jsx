@@ -33,6 +33,7 @@ export function Overview({ session }) {
         <Chart title={`${t('Memory')}${session.clustered ? ` (${session.node})` : ''}`} points={series(4)} format={bytes} />
       </div>
 
+      <div class="grid split">
       <div class="card">
         <h3><Cpu size={16} class="h-icon" />{t('This cloud process')}{session.clustered ? ` (${session.node})` : ''}</h3>
         <div class="kv">
@@ -68,6 +69,7 @@ export function Overview({ session }) {
           </div>
         </div>
       )}
+      </div>
     </section>
   );
 }

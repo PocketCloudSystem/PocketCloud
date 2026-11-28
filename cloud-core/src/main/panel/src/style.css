@@ -125,7 +125,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 }
 
 /* layout helpers */
-.stack { display: flex; flex-direction: column; gap: 16px; max-width: 1200px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
 .stack > h1, .row h1 { margin: 0; }
 .row { display: flex; align-items: center; gap: 10px; }
 .wrap { flex-wrap: wrap; }
@@ -227,7 +227,11 @@ td.wrap-cell { white-space: normal; min-width: 260px; }
 .chart svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
 .chart .grid { stroke: var(--border); stroke-width: 1; }
 .chart .axis { fill: var(--muted); font-size: 14px; }
-.grid.charts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.grid.charts { grid-template-columns: repeat(2, 1fr); }
+.grid.split { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); align-items: start; }
+@media (max-width: 1300px) { .grid.split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) { .grid.charts { grid-template-columns: 1fr; } }
+@media (min-width: 2200px) { .grid.charts { grid-template-columns: repeat(4, 1fr); } }
 .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .chart .area { fill: color-mix(in srgb, var(--accent) 14%, transparent); }
 .chart .cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
@@ -240,7 +244,6 @@ td.wrap-cell { white-space: normal; min-width: 260px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; }
 .chip-x { background: none; border: none; padding: 0 2px; color: var(--muted); font-size: 15px; line-height: 1; }
 .chip-x:hover { color: var(--bad); }
-.stack.wide { max-width: none; }
 .console-lines { min-height: 240px; }
 
 /* file browser */
