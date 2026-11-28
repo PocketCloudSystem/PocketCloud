@@ -1,5 +1,8 @@
 // English is the key; a missing German entry shows the English text.
 const DE = {
+  'needs Linux with cgroups, systemd or taskset.': 'braucht Linux mit cgroups, systemd oder taskset.',
+  'Enforced with: {method}': 'Umgesetzt mit: {method}',
+  'only CPU, rounded up to whole cores; memory comes from the template (maxMemory).': 'nur CPU, aufgerundet auf ganze Kerne; den Speicher bestimmt das Template (maxMemory).',
   'Copying plugins…': 'Kopiere Plugins…',
   'Where players join. Always running, more servers when it fills up.': 'Hier landen die Spieler. Läuft immer, bei Andrang starten mehr Server.',
   'Minigame': 'Minigame',
@@ -114,7 +117,7 @@ const DE = {
   'Shutdown timeout (s)': 'Stopp-Timeout (s)', 'Empty grace period (s)': 'Wartezeit wenn leer (s)', 'Priority': 'Priorität',
   // limits
   'Limits': 'Limits', 'Apply limits': 'Limits anwenden', 'Limits for all servers': 'Limits für alle Server',
-  'Limits are not available on this node:': 'Limits gehen auf dieser Node nicht:', 'needs root and cgroups (Linux).': 'braucht root und cgroups (Linux).',
+  'Limits are not available on this node:': 'Limits gehen auf dieser Node nicht:',
   'CPU (% of one core, 0 = none)': 'CPU (% eines Kerns, 0 = keins)', 'Memory (MB, 0 = none)': 'Speicher (MB, 0 = keins)',
   'Hard limits for this server until it stops. Above the memory limit the server is killed, so keep it above the template memory.':
     'Harte Limits für diesen Server, bis er stoppt. Über dem Speicherlimit wird der Server beendet, also über dem Template-Speicher bleiben.',

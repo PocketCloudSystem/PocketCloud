@@ -66,7 +66,7 @@ export function Server({ name }) {
                           run={(command) => api(path + '/dispatch', { method: 'POST', body: { command } })} />}
       {s && limits.data && (
         <div class="card">
-          <LimitsForm path={path + '/limits'} value={limits.data} supported={limits.data.supported} reason={limits.data.reason}
+          <LimitsForm path={path + '/limits'} value={limits.data} supported={limits.data.supported} reason={limits.data.reason} method={limits.data.method} memory={limits.data.memory !== false}
                       title={t('Limits')} hint={t('Hard limits for this server until it stops. Above the memory limit the server is killed, so keep it above the template memory.')} onSaved={limits.reload} />
         </div>
       )}

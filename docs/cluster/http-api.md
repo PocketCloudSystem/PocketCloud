@@ -219,13 +219,13 @@ folder (empty = the folder itself); paths that leave it (`..`, symlinks) get `40
 ## Resource limits
 
 `{"cpuPercent": 150, "memoryMb": 2048}`, 0 = no limit (see [web panel](../web-panel.md#resource-limits)). `501` if the
-node cannot set cgroup limits.
+node cannot set limits, or a memory limit where only CPU can be limited (method *CPU cores*).
 
 | Route | Description |
 |-------|-------------|
-| `GET /v1/servers/{name}/limits` | Current limits of a running server, plus `supported` (and `reason`); answered by its node |
+| `GET /v1/servers/{name}/limits` | Current limits of a running server, plus `supported` (and `reason`), `method` and `memory` (whether memory can be limited); answered by its node |
 | `PUT /v1/servers/{name}/limits` | Sets them at once, until the server stops |
-| `PUT /v1/nodes/{name}/limits` | Limits for all servers of that node together; stored in its `node.yml`. `GET /v1/nodes` shows `serversCpuLimit`, `serversMemoryLimitMb`, `limitsSupported` |
+| `PUT /v1/nodes/{name}/limits` | Limits for all servers of that node together; stored in its `node.yml`. `GET /v1/nodes` shows `serversCpuLimit`, `serversMemoryLimitMb`, `limitsSupported`, `limitsMethod`, `limitsMemory` |
 
 ## Plugin library
 

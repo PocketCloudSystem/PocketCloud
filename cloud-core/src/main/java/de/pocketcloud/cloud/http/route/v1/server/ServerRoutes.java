@@ -122,13 +122,15 @@ public final class ServerRoutes {
                 .failure(e -> response.internalServerError("Failed to stop server"));
     }
 
-    /** Limits of a running server (answered by its node): {@code {"cpuPercent", "memoryMb", "supported"}}. */
+    /** Limits of a running server (answered by its node): {@code {"cpuPercent", "memoryMb", "supported", "method", "memory"}}. */
     @GetRoute("/servers/{name}/limits")
     public void limits(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
         CloudServer server = localServer(name);
         JsonObject json = LimitsJson.write(ResourceLimits.server(server.name()));
         String reason = ResourceLimits.supported();
         json.addProperty("supported", reason == null);
+        json.addProperty("method", ResourceLimits.method().label);
+        json.addProperty("memory", ResourceLimits.method().memory);
         if (reason != null) json.addProperty("reason", reason);
         response.json(json);
     }

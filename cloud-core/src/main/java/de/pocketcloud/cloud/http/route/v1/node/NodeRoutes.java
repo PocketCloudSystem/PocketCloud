@@ -153,6 +153,8 @@ public final class NodeRoutes {
             json.addProperty("serversCpuLimit", PocketCloud.instance().nodeConfig().serversCpuLimit());
             json.addProperty("serversMemoryLimitMb", PocketCloud.instance().nodeConfig().serversMemoryLimitMb());
             json.addProperty("limitsSupported", ResourceLimits.supported() == null);
+            json.addProperty("limitsMethod", ResourceLimits.method().label);
+            json.addProperty("limitsMemory", ResourceLimits.method().memory);
             json.addProperty("startedAt", cluster.election().startedAt());
             json.addProperty("cpu", PocketCloud.instance().performanceStats().systemCpuUsage());
             return json;
@@ -181,6 +183,8 @@ public final class NodeRoutes {
         if (stats.get("serversCpuLimit") instanceof Number n) json.addProperty("serversCpuLimit", n.longValue());
         if (stats.get("serversMemoryLimitMb") instanceof Number n) json.addProperty("serversMemoryLimitMb", n.longValue());
         if (stats.get("limitsSupported") instanceof Boolean b) json.addProperty("limitsSupported", b);
+        if (stats.get("limitsMethod") instanceof String m) json.addProperty("limitsMethod", m);
+        if (stats.get("limitsMemory") instanceof Boolean b) json.addProperty("limitsMemory", b);
         return json;
     }
 
@@ -191,9 +195,9 @@ public final class NodeRoutes {
     @PutRoute("/nodes/{name}/limits")
     public void limits(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
         if (!name.equals(PocketCloud.instance().cluster().nodeName())) throw new HttpException(503, "Node " + name + " did not take the request.");
-        String reason = ResourceLimits.supported();
-        if (reason != null) throw new HttpException(501, "Limits do not work on " + name + ": " + reason);
         ResourceLimits.Limits limits = LimitsJson.read(request);
+        String reason = ResourceLimits.refused(limits);
+        if (reason != null) throw new HttpException(501, "Limits do not work on " + name + ": " + reason);
         NodeConfig config = PocketCloud.instance().nodeConfig();
         config.serversCpuLimit(limits.cpuPercent());
         config.serversMemoryLimitMb(limits.memoryMb());

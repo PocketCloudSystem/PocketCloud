@@ -57,16 +57,26 @@ any other template change, so the library only has to exist on the nodes people 
 
 ## Resource limits
 
-Hard CPU and memory limits with Linux cgroups (v1 or v2, the cloud must run as root):
+CPU and memory limits for servers (Linux only):
 
 - **Per server** (server page, *Limits*): CPU in percent of one core (150 = 1.5 cores) and memory in MB. They apply at
   once and last until the server stops. Needs the `servers` right.
 - **Per node** (Nodes page, *Limits for all servers*): caps all servers of the node together. Saved in `node.yml`
   (`serversCpuLimit`, `serversMemoryLimitMb`) and applied at once. Needs `admin`.
 
-Each node uses its own group `pocketcloud-<node>` with one subgroup per server, so two nodes on one machine do not
-share limits. Above a memory limit the kernel kills the server, so keep it above the template's `maxMemory` (heap)
-plus some overhead. Without root the pages say that limits are not available.
+Each node picks the first method that works and shows it on both pages (*Enforced with*):
+
+| Method | Needs | CPU | Memory |
+|--------|-------|-----|--------|
+| cgroups | root, cgroup v1 or v2 | exact | hard |
+| systemd (user) | no root; systemd user manager with cgroup v2 (most current distros; for a cloud without a login session enable lingering: `loginctl enable-linger <user>`) | exact | hard |
+| CPU cores (taskset) | no root, no cgroups, `taskset` (util-linux) | whole cores: 150 % becomes 2 cores; servers are pinned to cores and spread over them; the node limit is the set of cores all servers share (the last cores of the machine) | not limited: use the template's `maxMemory` |
+
+The environment variable `POCKETCLOUD_LIMITS` (`cgroup`, `systemd`, `affinity`, `none`) forces a method. With cgroups each
+node uses its own group `pocketcloud-<node>` with one subgroup per server; with systemd the slice
+`pocketcloud_<node>.slice` with one scope per server. So two nodes on one machine do not share limits. Above a memory
+limit the kernel kills the server, so keep it above the template's `maxMemory` (heap) plus some overhead. If no method
+works, the pages say why.
 
 ## Users and roles
 

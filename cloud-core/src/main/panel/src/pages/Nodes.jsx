@@ -45,7 +45,7 @@ export function Nodes({ session }) {
             {session.permissions?.includes('admin') && (
               <details class="limits">
                 <summary>{t('Limits for all servers')}{(n.serversCpuLimit || n.serversMemoryLimitMb) ? ` · ${n.serversCpuLimit || '∞'} % CPU · ${n.serversMemoryLimitMb || '∞'} MB` : ''}</summary>
-                <LimitsForm path={`/v1/nodes/${encodeURIComponent(n.name)}/limits`} supported={n.limitsSupported !== false}
+                <LimitsForm path={`/v1/nodes/${encodeURIComponent(n.name)}/limits`} supported={n.limitsSupported !== false} method={n.limitsMethod} memory={n.limitsMemory !== false}
                             value={{ cpuPercent: n.serversCpuLimit || 0, memoryMb: n.serversMemoryLimitMb || 0 }} onSaved={nodes.reload}
                             hint={t('Caps all servers of this node together (saved in node.yml).')} />
               </details>
