@@ -50,7 +50,23 @@ public final class PlayerRoutes {
         response.json(result);
     }
 
-    /** One player with all stored sessions. */
+    /** Per template: players, sessions, playtime, peak and playtime per UTC hour over the last {@code days} (1-30, 7). */
+    @GetRoute("/player-stats")
+    public void stats(HttpRequest request, HttpResponse response) {
+        int days;
+        try {
+            days = Math.clamp(Integer.parseInt(request.queryParam("days", "7")), 1, 30);
+        } catch (NumberFormatException e) {
+            throw new HttpException(400, "days must be a number.");
+        }
+        long now = System.currentTimeMillis();
+        JsonObject json = new JsonObject();
+        json.addProperty("days", days);
+        json.add("templates", GSON.toJsonTree(PlayerHistory.stats(now - days * 86_400_000L, now)));
+        response.json(json);
+    }
+
+    /** One player with the last 30 sessions. */
     @GetRoute("/player-history/{name}")
     public void historyOf(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
         PlayerHistory.Record r = PlayerHistory.get(name).orElseThrow(() -> new HttpException(404, "Player was never seen."));
@@ -58,6 +74,8 @@ public final class PlayerRoutes {
         synchronized (PlayerHistory.class) {
             json = GSON.toJsonTree(r).getAsJsonObject();
         }
+        JsonArray sessions = json.getAsJsonArray("sessions");
+        while (sessions.size() > 30) sessions.remove(0); // the file keeps more for the statistics
         json.addProperty("online", r.online());
         response.json(json);
     }

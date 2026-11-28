@@ -24,7 +24,8 @@ public final class PlayerHistory {
 
     public static final long INTERVAL_MS = 10_000;
     private static final long SAVE_MS = 60_000;
-    private static final int MAX_SESSIONS = 30;
+    /** enough for a week of statistics of a regular player; the panel shows the last 30 */
+    private static final int MAX_SESSIONS = 300;
     private static final Gson GSON = new Gson();
     private static final Path FILE = PocketCloudPaths.storage().internal().with("players").with("history.json").asPath();
 
@@ -32,6 +33,8 @@ public final class PlayerHistory {
     public static final class Session {
         public String server;
         public String proxy;
+        /** null in files written before templates were recorded */
+        public String template;
         public long start;
         public long end;
     }
@@ -50,9 +53,10 @@ public final class PlayerHistory {
     }
 
     /** What a tick needs of an online player. */
-    record Seen(String name, String xuid, String server, String proxy) {
+    record Seen(String name, String xuid, String server, String proxy, String template) {
         static Seen of(ICloudPlayer p) {
-            return new Seen(p.name(), p.xboxUserId(), p.currentServerName() != null ? p.currentServerName() : p.currentProxyName(), p.currentProxyName());
+            String template = p.currentServer().or(p::currentProxy).map(s -> s.templateName()).orElse(null);
+            return new Seen(p.name(), p.xboxUserId(), p.currentServerName() != null ? p.currentServerName() : p.currentProxyName(), p.currentProxyName(), template);
         }
     }
 
@@ -108,10 +112,10 @@ public final class PlayerHistory {
                 record.playtimeMs += elapsed;
                 if (!Objects.equals(last.server, server)) {
                     last.end = now;
-                    open(record, server, player.proxy(), now);
+                    open(record, server, player.proxy(), player.template(), now);
                 }
             } else {
-                open(record, server, player.proxy(), now);
+                open(record, server, player.proxy(), player.template(), now);
             }
             record.lastSeen = now;
             dirty = true;
@@ -125,13 +129,66 @@ public final class PlayerHistory {
         }
     }
 
-    private static void open(Record record, String server, String proxy, long now) {
+    private static void open(Record record, String server, String proxy, String template, long now) {
         Session session = new Session();
         session.server = server;
         session.proxy = proxy;
+        session.template = template;
         session.start = now;
         record.sessions.add(session);
         while (record.sessions.size() > MAX_SESSIONS) record.sessions.removeFirst();
+    }
+
+    /**
+     * Per template (proxies left out) between {@code from} and {@code now}: unique players, sessions, playtime, the most
+     * players at the same time and when, and the playtime per hour of the day (UTC, index 0 = 00:00-01:00).
+     */
+    public record TemplateStats(String template, int players, int sessions, long playtimeMs, int peak, long peakAt, long[] hourlyMs) {
+    }
+
+    public static synchronized List<TemplateStats> stats(long from, long now) {
+        record Interval(String player, long start, long end) {
+        }
+        Map<String, List<Interval>> byTemplate = new TreeMap<>();
+        for (Record r : RECORDS.values()) {
+            for (Session s : r.sessions) {
+                long end = s.end == 0 ? now : s.end;
+                if (end <= from || s.server == null || s.server.equals(s.proxy)) continue;
+                String template = s.template != null ? s.template : s.server.replaceFirst("-\\d+$", "");
+                byTemplate.computeIfAbsent(template, _ -> new ArrayList<>()).add(new Interval(r.name, Math.max(s.start, from), end));
+            }
+        }
+        List<TemplateStats> result = new ArrayList<>();
+        byTemplate.forEach((template, intervals) -> {
+            long playtime = 0;
+            long[] hourly = new long[24];
+            List<long[]> events = new ArrayList<>(); // time, +1/-1
+            for (Interval i : intervals) {
+                playtime += i.end - i.start;
+                for (long t = i.start; t < i.end; ) {
+                    long next = Math.min(i.end, (t / 3_600_000 + 1) * 3_600_000);
+                    hourly[(int) ((t / 3_600_000) % 24)] += next - t;
+                    t = next;
+                }
+                events.add(new long[]{i.start, 1});
+                events.add(new long[]{i.end, -1});
+            }
+            // at the same time, a leave counts before a join (a server switch is not two players)
+            events.sort(Comparator.<long[]>comparingLong(e -> e[0]).thenComparingLong(e -> e[1]));
+            int current = 0, peak = 0;
+            long peakAt = 0;
+            for (long[] e : events) {
+                current += (int) e[1];
+                if (current > peak) {
+                    peak = current;
+                    peakAt = e[0];
+                }
+            }
+            int players = (int) intervals.stream().map(Interval::player).distinct().count();
+            result.add(new TemplateStats(template, players, intervals.size(), playtime, peak, peakAt, hourly));
+        });
+        result.sort(Comparator.comparingLong(TemplateStats::playtimeMs).reversed());
+        return result;
     }
 
     /** Players whose name contains the query (all if empty), last seen first. */

@@ -404,3 +404,19 @@ tr.clickable:hover td, tr.clickable.active td { background: var(--surface-2); }
 .summary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .summary dt { color: var(--muted); }
 .summary dd { margin: 0; }
+
+/* statistics */
+.segmented { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.segmented button { border: none; border-radius: 0; background: none; padding: 6px 12px; }
+.segmented button + button { border-left: 1px solid var(--border); }
+.segmented button.active { background: var(--surface-2); color: var(--accent); font-weight: 600; }
+.stats-table .bar-col { width: 40%; }
+.stats-table .bar-col { white-space: nowrap; }
+.hbar { display: inline-block; width: calc(100% - 70px); height: 10px; margin-right: 8px; vertical-align: middle; }
+.hbar > div { height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.heatmap-wrap { overflow-x: auto; }
+.heatmap { display: grid; gap: 2px; align-items: center; min-width: 560px; }
+.hm-hour { font-size: 11px; color: var(--muted); text-align: left; }
+.hm-label { font-size: 13px; padding-right: 10px; white-space: nowrap; }
+.hm-cell { height: 22px; border-radius: 3px; background: color-mix(in srgb, var(--accent) calc(var(--v) * 100%), var(--surface-2)); }
+.hm-cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }

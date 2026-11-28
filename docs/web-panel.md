@@ -22,6 +22,7 @@ to the head or the node that runs a server, like the [HTTP API](cluster/http-api
 | Servers | Filter, start servers of a template, stop all; per server: live data, save, stop, force stop, live console with commands, server files (read only) |
 | Templates | Create with a wizard (preset Lobby/Minigame/Static/Proxy/Empty, software, plugins from the plugin library), edit all settings (incl. `nodes`/`staticNode`), start a server, rolling restart, delete; browse, edit, upload and delete the template files (text files up to 1 MB open in an editor, Ctrl+S saves); file history with rollback (cluster) |
 | Groups | Create, delete, add and remove templates |
+| Statistics | Playtime, players, peaks and busy hours per template (see below) |
 | Players | Live map (node → server → players), search through every player ever seen (also offline) with playtime and the last 30 sessions; online players: send a message/popup/title/..., transfer, kick |
 | Maintenance | Players that may join templates in maintenance: add, remove |
 | Nodes | State, load, version, drain/undrain (cluster) |
@@ -41,8 +42,15 @@ English (default: the browser language). Both choices are kept in the browser. M
 
 Every node checks the player list every 10 seconds and records who was on which server, from when to when. In a
 cluster every node knows all players, so each node keeps the full history in `storage/internal/players/history.json`
-(saved once a minute and on shutdown). Per player it keeps first/last seen, total playtime and the last 30 sessions.
+(saved once a minute and on shutdown). Per player it keeps first/last seen, total playtime and the last 300 sessions (the panel shows the last 30).
 A node that was offline misses what happened meanwhile.
+
+## Statistics
+
+The Statistics page evaluates the player history of the last 24 hours, 7 or 30 days per template: share of the
+playtime, unique players, sessions, average session, the most players at the same time (and when), and a heatmap of
+the playtime per hour of the day (in the browser's time zone). Proxies are left out. The history keeps the last 300
+sessions per player, so very active players count only partly in the 30-day view.
 
 ## Template wizard and plugin library
 

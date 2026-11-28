@@ -228,7 +228,9 @@ folder (empty = the folder itself); paths that leave it (`..`, symlinks) get `40
 | Route | |
 |-------|--|
 | `GET /v1/player-history?q=&limit=` | Players ever seen whose name contains `q` (all if empty), last seen first, `limit` 1-200 (50): `{"players": [{name, online, firstSeen, lastSeen, playtimeMs, server}], "total"}` |
-| `GET /v1/player-history/{name}` | One player: `name`, `xuid`, `firstSeen`, `lastSeen`, `playtimeMs`, `online`, `sessions` (`server`, `proxy`, `start`, `end`; `end` is 0 while still there) |
+| `GET /v1/player-history/{name}` | One player: `name`, `xuid`, `firstSeen`, `lastSeen`, `playtimeMs`, `online`, `sessions` (the last 30: `server`, `proxy`, `template`, `start`, `end`; `end` is 0 while still there) |
+
+| `GET /v1/player-stats?days=` | Per template over the last `days` (1-30, 7), most played first: `{"days", "templates": [{template, players, sessions, playtimeMs, peak, peakAt, hourlyMs}]}`; `hourlyMs` has 24 entries, playtime per UTC hour of the day |
 
 Answered by the node you ask from its own copy (see [web-panel.md](../web-panel.md#player-history)).
 
