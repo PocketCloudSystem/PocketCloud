@@ -32,7 +32,7 @@ export function Users() {
   return (
     <section class="stack">
       <h1>{t('Users')}</h1>
-      <p class="muted">{t('Everyone who can sign in may look at everything; the role decides what they may change. In the cloud console:')} <code>user create &lt;name&gt; &lt;role&gt;</code>. {t('Users are stored on this node only.')}</p>
+      <p class="muted">{t('Everyone who can sign in may look at everything; the role decides what they may change. In the cloud console:')} <code>user create &lt;name&gt; &lt;role&gt;</code>.</p>
       <form class="card stack-sm" onSubmit={save}>
         <h3>{form.editing ? t('Edit {name}', { name: form.name }) : t('New user')}</h3>
         <div class="grid fields">

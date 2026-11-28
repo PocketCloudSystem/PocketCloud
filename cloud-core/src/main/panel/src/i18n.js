@@ -89,7 +89,7 @@ const DE = {
   'No user yet? Create one in the cloud console:': 'Noch kein Benutzer? Leg einen in der Cloud-Konsole an:',
   'Everyone who can sign in may look at everything; the role decides what they may change. In the cloud console:':
     'Jeder, der sich anmelden kann, darf alles ansehen; die Rolle bestimmt, was er ändern darf. In der Cloud-Konsole:',
-  'Users are stored on this node only.': 'Benutzer werden nur auf dieser Node gespeichert.', 'No users yet.': 'Noch keine Benutzer.',
+  'No users yet.': 'Noch keine Benutzer.',
   'everything, incl. users, nodes, backups, schedules, plugins and the cloud console': 'alles, auch Benutzer, Nodes, Backups, Zeitpläne, Plugins und die Cloud-Konsole',
   'servers and templates (incl. files, groups, maintenance)': 'Server und Templates (auch Dateien, Gruppen, Wartung)',
   'servers and players': 'Server und Spieler',

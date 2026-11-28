@@ -3,6 +3,7 @@ package de.pocketcloud.cloud.http.panel;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 import de.pocketcloud.cloud.http.exception.HttpException;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 
@@ -22,8 +23,8 @@ import java.util.regex.Pattern;
  * Users are managed with the {@code user} console command or on the panel's Users page. The panel has no auth-key
  * login; {@link #KEY_USER} only stands for REST clients that send the auth-key as bearer token.
  * <p>
- * shortcut: users are stored per node (like sessions); copy users.json to the other nodes, or sync it through the
- * cluster if people log in on more than one node.
+ * In a cluster every node keeps a copy: changes go to the head, which sends the whole list to all nodes
+ * ({@link ClusterDataModule}), so a login works on every node. Sessions stay per node.
  */
 public final class PanelUsers {
 
@@ -100,8 +101,8 @@ public final class PanelUsers {
         if (role == null) role = old != null ? old.role() : null;
         if (role == null || !ROLES.containsKey(role)) throw new HttpException(400, "Unknown role, use one of " + String.join(", ", ROLES.keySet()) + ".");
         User user = new User(old != null ? old.name() : name, salt, hash, role);
-        users.put(name.toLowerCase(Locale.ROOT), user);
-        write();
+        putLocal(user);
+        if (!ClusterDataModule.forwardUserSet(user)) ClusterDataModule.announceUsers(list());
         return user;
     }
 
@@ -113,9 +114,34 @@ public final class PanelUsers {
     }
 
     public static synchronized boolean remove(String name) {
+        boolean removed = removeLocal(name);
+        if (removed && !ClusterDataModule.forwardUserRemove(name)) ClusterDataModule.announceUsers(list());
+        return removed;
+    }
+
+    // ------------------------------------------------------------------ cluster (see ClusterDataModule)
+
+    /** Head: a user changed on another node; stores it and sends the list to all nodes. */
+    public static synchronized void putLocal(User user) {
+        load().put(user.name().toLowerCase(Locale.ROOT), user);
+        write();
+    }
+
+    public static synchronized boolean removeLocal(String name) {
         boolean removed = load().remove(name.toLowerCase(Locale.ROOT)) != null;
         if (removed) write();
         return removed;
+    }
+
+    /** The head's list: replaces the local one; users that changed or are gone are signed out here. */
+    public static synchronized void replaceAll(List<User> list) {
+        Map<String, User> next = new LinkedHashMap<>();
+        for (User u : list) next.put(u.name().toLowerCase(Locale.ROOT), u);
+        for (Map.Entry<String, User> old : load().entrySet()) {
+            if (!old.getValue().equals(next.get(old.getKey()))) PanelSessions.removeUser(old.getKey());
+        }
+        users = next;
+        write();
     }
 
     private static Map<String, User> load() {

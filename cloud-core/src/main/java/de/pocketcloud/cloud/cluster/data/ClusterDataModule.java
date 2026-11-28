@@ -8,6 +8,8 @@ import de.pocketcloud.api.network.packet.Packet;
 import de.pocketcloud.api.template.util.TemplateEditData;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.scheduler.CommandScheduler;
+import de.pocketcloud.cloud.http.panel.PanelSessions;
+import de.pocketcloud.cloud.http.panel.PanelUsers;
 import de.pocketcloud.cloud.cache.NotificationListCache;
 import de.pocketcloud.cloud.cache.WhitelistCache;
 import de.pocketcloud.cloud.cluster.ClusterManager;
@@ -61,6 +63,7 @@ public final class ClusterDataModule implements ClusterModule {
     static final String KIND_TEMPLATE = "template";
     static final String KIND_GROUP = "group";
     static final String KIND_SCHEDULES = "schedules";
+    static final String KIND_USERS = "panelUsers";
 
     private static final String OP_TEMPLATE_CREATE = "template.create";
     private static final String OP_TEMPLATE_EDIT = "template.edit";
@@ -71,12 +74,15 @@ public final class ClusterDataModule implements ClusterModule {
     private static final String OP_GROUP_DELETE = "group.delete";
     private static final String OP_SCHEDULE_ADD = "schedule.add";
     private static final String OP_SCHEDULE_REMOVE = "schedule.remove";
+    private static final String OP_USER_SET = "panelUser.set";
+    private static final String OP_USER_REMOVE = "panelUser.remove";
 
     /** A replicated templates.json does not undo a change the head announced this recently (it may be older). */
     private static final long ANNOUNCED_WINS_MS = 20_000;
 
     private static final Type DOCUMENT = new TypeToken<Map<String, Object>>() {}.getType();
     private static final Type SCHEDULES = new TypeToken<List<CommandScheduler.Schedule>>() {}.getType();
+    private static final Type USERS = new TypeToken<List<PanelUsers.User>>() {}.getType();
     private static final Type SNAPSHOT = new TypeToken<Map<String, Object>>() {}.getType();
 
     private ClusterManager cluster;
@@ -304,6 +310,16 @@ public final class ClusterDataModule implements ClusterModule {
                 case OP_SCHEDULE_REMOVE -> {
                     if (!CommandScheduler.removeLocal(target)) throw new IllegalArgumentException("There is no scheduled command " + target + " on the head.");
                 }
+                case OP_USER_SET -> {
+                    PanelUsers.putLocal(FileUtils.GSON.fromJson(write.getPayload(), PanelUsers.User.class));
+                    PanelSessions.removeUser(target);
+                    announceUsers(PanelUsers.list());
+                }
+                case OP_USER_REMOVE -> {
+                    PanelUsers.removeLocal(target);
+                    PanelSessions.removeUser(target);
+                    announceUsers(PanelUsers.list());
+                }
                 default -> throw new IllegalArgumentException("unknown operation " + op);
             }
             cluster.respond(channel, write, new HeadDataWriteResultPacket(true, ""));
@@ -344,6 +360,7 @@ public final class ClusterDataModule implements ClusterModule {
             case KIND_TEMPLATE -> applyTemplate(key, document.isEmpty() ? null : document(document), true);
             case KIND_GROUP -> applyGroup(key, document.isEmpty() ? null : document(document), true);
             case KIND_SCHEDULES -> CommandScheduler.replaceAll(FileUtils.GSON.fromJson(document, SCHEDULES));
+            case KIND_USERS -> PanelUsers.replaceAll(FileUtils.GSON.fromJson(document, USERS));
             default -> CloudLogger.get().debug("Unknown data change {}", kind);
         }
     }
@@ -441,6 +458,7 @@ public final class ClusterDataModule implements ClusterModule {
         snapshot.put(KIND_WHITELIST, present(LocalCache.get(WhitelistCache.class).getAll()));
         snapshot.put(KIND_NOTIFICATIONS, present(LocalCache.get(NotificationListCache.class).getAll()));
         snapshot.put(KIND_SCHEDULES, CommandScheduler.all());
+        snapshot.put(KIND_USERS, PanelUsers.list());
         if (!replicatedMeta()) {
             Map<String, Object> templates = new HashMap<>();
             for (ITemplate t : PocketCloud.instance().templates().getAll()) templates.put(t.name(), t.write());
@@ -488,6 +506,18 @@ public final class ClusterDataModule implements ClusterModule {
             List<CommandScheduler.Schedule> schedules = FileUtils.GSON.fromJson(FileUtils.GSON.toJson(list), SCHEDULES);
             if (!schedules.equals(CommandScheduler.all())) {
                 CommandScheduler.replaceAll(schedules);
+                changes++;
+            }
+        }
+
+        if (snapshot.get(KIND_USERS) instanceof List<?> list) {
+            List<PanelUsers.User> headUsers = FileUtils.GSON.fromJson(FileUtils.GSON.toJson(list), USERS);
+            List<PanelUsers.User> local = PanelUsers.list();
+            if (headUsers.isEmpty() && !local.isEmpty()) {
+                // first sync after the update: the head has no users yet, so this node's users become the cluster's
+                for (PanelUsers.User u : local) forwardUserSet(u);
+            } else if (!headUsers.equals(local)) {
+                PanelUsers.replaceAll(headUsers);
                 changes++;
             }
         }
@@ -553,6 +583,19 @@ public final class ClusterDataModule implements ClusterModule {
     /** Head: sends the whole list of scheduled commands to the other nodes (no-op outside a cluster). */
     public static void announceSchedules(List<CommandScheduler.Schedule> schedules) {
         get().filter(ClusterDataModule::isHead).ifPresent(m -> m.announce(KIND_SCHEDULES, "", schedules));
+    }
+
+    public static boolean forwardUserSet(PanelUsers.User user) {
+        return forwardToHead(OP_USER_SET, user.name(), user, "the panel user §b" + user.name() + "§r");
+    }
+
+    public static boolean forwardUserRemove(String name) {
+        return forwardToHead(OP_USER_REMOVE, name, null, "the removal of the panel user §b" + name + "§r");
+    }
+
+    /** Head: sends the whole list of panel users to the other nodes (no-op outside a cluster). */
+    public static void announceUsers(List<PanelUsers.User> users) {
+        get().filter(ClusterDataModule::isHead).ifPresent(m -> m.announce(KIND_USERS, "", users));
     }
 
     public static boolean forwardGroupDelete(IServerGroup group) {

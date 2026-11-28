@@ -63,8 +63,10 @@ Every user may look at everything; the role decides what they may change:
 | `supporter` | Players (message, transfer, kick) |
 | `viewer` | Nothing |
 
-Missing rights answer `403`. Users are stored on each node separately: copy `users.json` to a node if people should
-sign in there too.
+Missing rights answer `403`. In a cluster the users are the same on every node: a change on any node goes to the
+head, which sends the list to all nodes (a role change or removal signs the user out everywhere). On the first start
+after the update, the users of the nodes are merged into the head's list if the head has none yet. Sessions stay per
+node, so you sign in again when you open another node's panel.
 
 ## Security
 
