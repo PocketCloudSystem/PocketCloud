@@ -1,5 +1,14 @@
 // English is the key; a missing German entry shows the English text.
 const DE = {
+  'Snapshots': 'Snapshots',
+  'the newest {n} are kept': 'die neuesten {n} bleiben',
+  'creating…': 'wird erstellt…',
+  'restoring…': 'wird zurückgespielt…',
+  'Create snapshot': 'Snapshot erstellen',
+  'A snapshot saves the whole server folder (worlds, configs, plugins). Restoring stops the server, puts the snapshot in place and starts it again.': 'Ein Snapshot sichert den ganzen Server-Ordner (Welten, Configs, Plugins). Beim Zurückspielen wird der Server gestoppt, der Snapshot eingesetzt und der Server wieder gestartet.',
+  'Snapshot': 'Snapshot',
+  'Stop server and restore?': 'Server stoppen und zurückspielen?',
+  'No snapshots yet.': 'Noch keine Snapshots.',
   '§eThis server restarts in §c{time}§e.': '§eDieser Server startet in §c{time} §eneu.',
   'in {n} min': 'in {n} Min.',
   'Rolling restart in {time}': 'Rolling-Restart in {time}',

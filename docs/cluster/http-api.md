@@ -26,7 +26,7 @@ was forwarded.
 
 | Request | Processed by |
 |---------|--------------|
-| `GET /v1/servers/{name}/logs`, `POST /v1/servers/{name}/dispatch`, `POST /v1/servers/{name}/save`, `POST /v1/servers/{name}/stop`, `GET /v1/servers/{name}/files` for a server on another node | the node that runs the server |
+| `GET /v1/servers/{name}/logs`, `POST /v1/servers/{name}/dispatch`, `POST /v1/servers/{name}/save`, `POST /v1/servers/{name}/stop`, `GET /v1/servers/{name}/files`, `/v1/servers/{name}/snapshots...` for a server on another node | the node that runs the server |
 | `POST /v1/servers/start` | the head |
 | Any non-reading method (`POST`, `PUT`, `PATCH`, `DELETE`) on `/v1/templates...`, `/v1/groups...`, `/v1/maintenance...` | the head |
 | `POST /v1/nodes/{name}/drain`, `POST /v1/nodes/{name}/undrain` | the head |
@@ -222,6 +222,16 @@ folder (empty = the folder itself); paths that leave it (`..`, symlinks) get `40
 | `DELETE /v1/templates/{name}/files?path=` | Deletes the file or folder (recursive); not the template folder itself |
 | `GET /v1/servers/{name}/files?path=` | Like the template route, for the folder of a running server. Forwarded across nodes as text, so binary files of servers on other nodes arrive mangled |
 | `GET /v1/crashes?path=&node=` | Crash reports of the node that answers (`node` picks another one) |
+
+## Snapshots
+
+Only for static servers, answered by the node that runs the server.
+
+| Route | |
+|-------|--|
+| `GET /v1/servers/{name}/snapshots` | `{"snapshots": [{name, size, time}], "static", "busy" ("creating" or "restoring", if so), "keep": 5}`, newest first |
+| `POST /v1/servers/{name}/snapshots` | Creates a snapshot in the background (`202`); `409` while one is created or restored |
+| `POST /v1/servers/{name}/snapshots/{snapshot}/restore` | Stops the server, restores the snapshot and starts it again, in the background (`202`) |
 
 ## Plugin library
 

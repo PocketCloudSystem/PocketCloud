@@ -41,7 +41,7 @@ public final class ClusterHttpForwarder {
     /** Below the timeout of the request on the forwarding node (10 s). */
     private static final long TIMEOUT_MS = 8_000;
 
-    private static final Pattern SERVER_ROUTE = Pattern.compile("^.*/v\\d+/servers/([^/]+)/(logs|dispatch|save|stop|files)$");
+    private static final Pattern SERVER_ROUTE = Pattern.compile("^.*/v\\d+/servers/([^/]+)/(logs|dispatch|save|stop|files|snapshots(?:/[^/]+/restore)?)$");
     /** Template files are edited on the local copy; the replicator sends the change to the head like any local edit. */
     private static final Pattern LOCAL_ROUTE = Pattern.compile("^.*/v\\d+/templates/[^/]+/files(/.*)?$");
     private static final Pattern CRASH_ROUTE = Pattern.compile("^.*/v\\d+/crashes$");

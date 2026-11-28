@@ -68,6 +68,7 @@ public final class LocalNodeHandle implements NodeHandle {
     @Override
     public Promise<Void> prepare(CloudServer server) {
         return Promise.runAsync(() -> {
+            de.pocketcloud.cloud.server.util.ServerSnapshots.awaitRestore(server.name());
             Path logFileLocation = server.logFilePath();
             if (Files.exists(logFileLocation)) {
                 try {

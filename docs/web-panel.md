@@ -52,6 +52,13 @@ playtime, unique players, sessions, average session, the most players at the sam
 the playtime per hour of the day (in the browser's time zone). Proxies are left out. The history keeps the last 300
 sessions per player, so very active players count only partly in the 30-day view.
 
+## Snapshots of static servers
+
+The page of a static server has a *Snapshots* card. A snapshot zips the whole server folder (after asking the server
+to `save-all`) into `storage/snapshots/<server>/` on the node that runs it; the newest 5 are kept. *Restore* stops
+the server, swaps its folder for the snapshot and starts it again (with `autoStart` the cloud starts it by itself). A
+start of that server waits until the swap is done. Snapshots are not part of the backups and stay on that node.
+
 ## Template wizard and plugin library
 
 The wizard on the Templates page creates a template in four steps: a preset (Lobby, Minigame, Static, Proxy or

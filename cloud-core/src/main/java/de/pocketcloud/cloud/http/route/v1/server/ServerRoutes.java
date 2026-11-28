@@ -14,6 +14,7 @@ import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.util.HttpUtils;
 import de.pocketcloud.cloud.server.CloudServer;
+import de.pocketcloud.cloud.server.util.ServerSnapshots;
 
 import java.util.Collection;
 
@@ -119,6 +120,64 @@ public final class ServerRoutes {
         PocketCloud.instance().servers().stop(name, force)
                 .thenSuccess(servers -> response.json(stopResponse("Attempted to stop the server.", servers)))
                 .failure(e -> response.internalServerError("Failed to stop server"));
+    }
+
+    /** Snapshots of a static server, newest first (answered by its node): {@code {"snapshots": [...], "busy", "keep"}}. */
+    @GetRoute("/servers/{name}/snapshots")
+    public void snapshots(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        CloudServer server = localServer(name);
+        JsonArray array = new JsonArray();
+        try {
+            for (var zip : ServerSnapshots.list(server.name())) {
+                JsonObject json = new JsonObject();
+                json.addProperty("name", zip.getFileName().toString());
+                json.addProperty("size", java.nio.file.Files.size(zip));
+                json.addProperty("time", java.nio.file.Files.getLastModifiedTime(zip).toMillis());
+                array.add(json);
+            }
+        } catch (java.io.IOException e) {
+            throw new HttpException(500, "Could not list the snapshots: " + e.getMessage());
+        }
+        JsonObject json = new JsonObject();
+        json.add("snapshots", array);
+        json.addProperty("static", server.template().settings().staticServers());
+        ServerSnapshots.busy(server.name()).ifPresent(b -> json.addProperty("busy", b));
+        json.addProperty("keep", ServerSnapshots.KEEP);
+        response.json(json);
+    }
+
+    /** Creates a snapshot in the background (202). */
+    @PostRoute("/servers/{name}/snapshots")
+    public void createSnapshot(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        CloudServer server = localServer(name);
+        try {
+            if (!ServerSnapshots.create(server)) throw new HttpException(409, "A snapshot of " + name + " is already being created or restored.");
+        } catch (IllegalArgumentException e) {
+            throw new HttpException(400, e.getMessage());
+        }
+        response.status(202);
+        response.json(message("Creating a snapshot of " + name + "."));
+    }
+
+    /** Stops the server, restores the snapshot and starts it again, in the background (202). */
+    @PostRoute("/servers/{name}/snapshots/{snapshot}/restore")
+    public void restoreSnapshot(HttpRequest request, HttpResponse response, @PathVariable("name") String name, @PathVariable("snapshot") String snapshot) {
+        CloudServer server = localServer(name);
+        try {
+            if (!ServerSnapshots.restore(server, snapshot)) throw new HttpException(409, "A snapshot of " + name + " is already being created or restored.");
+        } catch (IllegalArgumentException e) {
+            throw new HttpException(400, e.getMessage());
+        } catch (java.io.IOException e) {
+            throw new HttpException(404, e.getMessage());
+        }
+        response.status(202);
+        response.json(message("Restoring " + name + " from " + snapshot + "."));
+    }
+
+    private static CloudServer localServer(String name) {
+        if (!(PocketCloud.instance().servers().get(name).orElse(null) instanceof CloudServer server)) throw new HttpException(404, "Server not found.");
+        if (server.remote()) throw new HttpException(503, "The node of " + name + " did not take the request.");
+        return server;
     }
 
     private JsonObject stopResponse(String message, Collection<ICloudServer> servers) {
