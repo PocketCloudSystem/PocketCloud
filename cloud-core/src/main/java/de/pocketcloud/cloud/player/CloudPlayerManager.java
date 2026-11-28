@@ -119,6 +119,13 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
             existing.syncLocal();
             return;
         }
+        // only the node of the player's proxy brings in a new player; a late update from another node (e.g. while
+        // the player leaves) would otherwise create a ghost that nobody removes
+        boolean unknownProxy = incoming.currentProxyName() != null && incoming.currentProxy().isEmpty(); // can't judge yet
+        if (!unknownProxy && !fromNode.equals(ownerNode(incoming))) {
+            CloudLogger.get().debug("Ignored player {} from node {}: not its node", incoming.name(), fromNode);
+            return;
+        }
 
         players.put(incoming.name(), incoming);
         if (incoming.xboxUserId() != null) playersByXuid.put(incoming.xboxUserId(), incoming);
@@ -166,6 +173,18 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
         int removed = 0;
         for (CloudPlayer player : List.copyOf(players.values())) {
             if (node.equals(ownerNode(player))) {
+                removeSilently(player);
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    /** Full report of a node: its players that it did not report are gone there. */
+    public int removeUnreported(String node, Set<String> reported) {
+        int removed = 0;
+        for (CloudPlayer player : List.copyOf(players.values())) {
+            if (!reported.contains(player.name()) && node.equals(ownerNode(player))) {
                 removeSilently(player);
                 removed++;
             }

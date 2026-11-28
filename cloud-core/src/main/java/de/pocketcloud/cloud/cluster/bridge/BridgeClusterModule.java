@@ -69,6 +69,20 @@ public final class BridgeClusterModule implements ClusterModule {
     public void start(ClusterManager cluster) {
         this.cluster = cluster;
         cluster.scheduler().scheduleAtFixedRate(this::syncNodesIfChanged, 2, 2, TimeUnit.SECONDS);
+        // a lost or late removal leaves a ghost player on the other nodes; the full report removes it there
+        cluster.scheduler().scheduleAtFixedRate(this::reportPlayers, PLAYER_REPORT_SECONDS, PLAYER_REPORT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    private static final long PLAYER_REPORT_SECONDS = 30;
+
+    private void reportPlayers() {
+        try {
+            List<Map<String, Object>> owned = new ArrayList<>();
+            for (CloudPlayer player : PocketCloud.instance().players().ownedPlayers()) owned.add(player.write());
+            cluster.broadcast(() -> new NodePlayerStatePacket(true, owned, List.of()));
+        } catch (RuntimeException e) {
+            CloudLogger.get().debug("Player report failed: {}", e.getMessage());
+        }
     }
 
     private volatile String lastNodes = "";
@@ -319,5 +333,11 @@ public final class BridgeClusterModule implements ClusterModule {
         }
 
         for (String name : packet.getRemoved()) players.removeRemote(name, from);
+        if (packet.isFullReport()) {
+            Set<String> reported = new HashSet<>();
+            for (Map<String, Object> document : packet.getPlayers()) reported.add(String.valueOf(document.get("name")));
+            int removed = players.removeUnreported(from, reported);
+            if (removed > 0) CloudLogger.get().debug("Removed {} player(s) that node {} no longer has", removed, from);
+        }
     }
 }
