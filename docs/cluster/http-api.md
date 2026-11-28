@@ -227,6 +227,15 @@ node cannot set cgroup limits.
 | `PUT /v1/servers/{name}/limits` | Sets them at once, until the server stops |
 | `PUT /v1/nodes/{name}/limits` | Limits for all servers of that node together; stored in its `node.yml`. `GET /v1/nodes` shows `serversCpuLimit`, `serversMemoryLimitMb`, `limitsSupported` |
 
+## Player history
+
+| Route | |
+|-------|--|
+| `GET /v1/player-history?q=&limit=` | Players ever seen whose name contains `q` (all if empty), last seen first, `limit` 1-200 (50): `{"players": [{name, online, firstSeen, lastSeen, playtimeMs, server}], "total"}` |
+| `GET /v1/player-history/{name}` | One player: `name`, `xuid`, `firstSeen`, `lastSeen`, `playtimeMs`, `online`, `sessions` (`server`, `proxy`, `start`, `end`; `end` is 0 while still there) |
+
+Answered by the node you ask from its own copy (see [web-panel.md](../web-panel.md#player-history)).
+
 ## Stats history
 
 `GET /v1/stats/history` returns one point per minute for the last 24 hours, recorded in memory by the node that

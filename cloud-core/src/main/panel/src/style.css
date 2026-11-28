@@ -375,3 +375,25 @@ tbody tr { animation: fade .3s ease both; transition: background .15s; }
 details.limits { border-top: 1px solid var(--border); padding-top: 10px; }
 details.limits summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 details.limits[open] summary { margin-bottom: 10px; }
+
+/* players: live map and history */
+.grid.map { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.map-node h3 { margin: 0 0 10px; gap: 8px; }
+.map-node h3 .muted { margin-left: auto; }
+.map-server { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; padding: 8px 0; border-top: 1px solid var(--border); }
+.map-server.empty { opacity: .55; }
+.map-players { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.player-chip { border: 1px solid transparent; cursor: pointer; font: inherit; font-size: 13px; }
+.player-chip:hover, .player-chip.active { border-color: var(--accent); color: var(--accent); }
+.search-box { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; background: var(--surface-2); color: var(--muted); }
+.search-box input { border: none; background: none; flex: 1; padding: 8px 0; outline: none; }
+.search-box:focus-within { border-color: var(--accent); }
+tr.clickable { cursor: pointer; }
+tr.clickable:hover td, tr.clickable.active td { background: var(--surface-2); }
+.online-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 8px; vertical-align: middle; }
+.sessions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.session-bar { height: 4px; border-radius: 2px; background: var(--surface-2); margin-top: 4px; overflow: hidden; }
+.session-bar > div { height: 100%; background: var(--accent); border-radius: 2px; }
+.session-bar > div.open { background: var(--ok); }
+.grid.split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 1100px) { .grid.split.even { grid-template-columns: minmax(0, 1fr); } }

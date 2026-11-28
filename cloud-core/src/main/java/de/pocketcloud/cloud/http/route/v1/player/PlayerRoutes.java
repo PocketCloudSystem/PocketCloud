@@ -10,10 +10,57 @@ import de.pocketcloud.cloud.http.exception.HttpException;
 import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.util.HttpUtils;
+import de.pocketcloud.cloud.util.PlayerHistory;
 import de.pocketcloud.shared.network.packet.type.TextType;
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 
 @ApiVersion(1)
 public final class PlayerRoutes {
+
+    private static final Gson GSON = new Gson();
+
+    public PlayerRoutes() {
+        PlayerHistory.start();
+    }
+
+    /** Known players, online and offline, last seen first: {@code ?q=<part of the name>&limit=<max, 200>}. */
+    @GetRoute("/player-history")
+    public void history(HttpRequest request, HttpResponse response) {
+        int limit;
+        try {
+            limit = Math.clamp(Integer.parseInt(request.queryParam("limit", "50")), 1, 200);
+        } catch (NumberFormatException e) {
+            throw new HttpException(400, "limit must be a number.");
+        }
+        JsonArray array = new JsonArray();
+        for (PlayerHistory.Record r : PlayerHistory.search(request.queryParam("q", ""), limit)) {
+            JsonObject json = new JsonObject();
+            json.addProperty("name", r.name);
+            json.addProperty("online", r.online());
+            json.addProperty("firstSeen", r.firstSeen);
+            json.addProperty("lastSeen", r.lastSeen);
+            json.addProperty("playtimeMs", r.playtimeMs);
+            if (!r.sessions.isEmpty()) json.addProperty("server", r.sessions.getLast().server);
+            array.add(json);
+        }
+        JsonObject result = new JsonObject();
+        result.add("players", array);
+        result.addProperty("total", PlayerHistory.size());
+        response.json(result);
+    }
+
+    /** One player with all stored sessions. */
+    @GetRoute("/player-history/{name}")
+    public void historyOf(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        PlayerHistory.Record r = PlayerHistory.get(name).orElseThrow(() -> new HttpException(404, "Player was never seen."));
+        JsonObject json;
+        synchronized (PlayerHistory.class) {
+            json = GSON.toJsonTree(r).getAsJsonObject();
+        }
+        json.addProperty("online", r.online());
+        response.json(json);
+    }
 
     @GetRoute("/players")
     public void list(HttpRequest request, HttpResponse response) {
