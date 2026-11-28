@@ -179,7 +179,14 @@ version does not exist.
 
 ### `POST /v1/templates/{name}/restart`
 
-Rolling restart like `template restart`. `409` if one is already running for the template.
+Rolling restart like `template restart`. `409` if one is already running for the template. Optional body
+`{"countdown": 300, "message": "§eRestart in §c{time}"}`: waits `countdown` seconds (0-3600) first and tells the players on
+the template's servers `message` (`{time}` = time left) at the start and at 30, 15, 10, 5 and 2 min, 60, 30, 15, 10 and
+5-1 s (the last 5 also as title).
+
+`GET /v1/templates/{name}/restart` returns `{"running": true, "secondsLeft": 287}` (`secondsLeft` 0 while the servers
+are restarted); `DELETE` cancels a countdown (`409` if none runs; a restart that began goes on). All three are answered by
+the head.
 
 ## Schedules
 

@@ -1,5 +1,15 @@
 // English is the key; a missing German entry shows the English text.
 const DE = {
+  '§eThis server restarts in §c{time}§e.': '§eDieser Server startet in §c{time} §eneu.',
+  'in {n} min': 'in {n} Min.',
+  'Rolling restart in {time}': 'Rolling-Restart in {time}',
+  'Servers are being restarted one after another…': 'Server werden nacheinander neu gestartet…',
+  'Cancel restart': 'Neustart abbrechen',
+  'When': 'Wann',
+  'Message to the players on these servers ({time} = time left)': 'Nachricht an die Spieler auf diesen Servern ({time} = verbleibende Zeit)',
+  'A new server starts before each old one stops; the players of a stopped server go to a lobby.': 'Vor jedem alten Server startet erst ein neuer; die Spieler eines gestoppten Servers kommen in eine Lobby.',
+  'Start countdown': 'Countdown starten',
+  'Restart now': 'Jetzt neu starten',
   'Statistics': 'Statistik',
   'Range': 'Zeitraum',
   '24 hours': '24 Stunden',

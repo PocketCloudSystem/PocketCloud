@@ -13,6 +13,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -32,7 +33,14 @@ public final class RollingRestart {
     private static final long REPLACEMENT_WAIT_MS = 10_000;
     private static final long REACHABLE_WAIT_MS = 60_000;
 
+    /** Seconds before the end of a countdown at which the players are told again. */
+    private static final int[] ANNOUNCE_AT = {1800, 900, 600, 300, 120, 60, 30, 15, 10, 5, 4, 3, 2, 1};
+    public static final String DEFAULT_MESSAGE = "§eThis server restarts in §c{time}§e.";
+
     private static final Set<String> running = ConcurrentHashMap.newKeySet();
+    /** template → seconds left of its countdown (0 once the servers are being restarted) */
+    private static final Map<String, Integer> countdowns = new ConcurrentHashMap<>();
+    private static final Set<String> cancelled = ConcurrentHashMap.newKeySet();
     /** Templates that were updated again during their restart: restarted once more afterwards. */
     private static final Set<String> again = ConcurrentHashMap.newKeySet();
 
@@ -41,18 +49,80 @@ public final class RollingRestart {
 
     /** @return false if a rolling restart of this template is already running */
     public static boolean start(ITemplate template, Consumer<String> log) {
+        return start(template, 0, null, log);
+    }
+
+    /**
+     * Like {@link #start(ITemplate, Consumer)}, after a countdown of {@code seconds} during which the players on the
+     * template's servers are told {@code message} ({@code {time}} = time left) now and again at fixed points.
+     */
+    public static boolean start(ITemplate template, int seconds, String message, Consumer<String> log) {
         if (!running.add(template.name())) return false;
+        cancelled.remove(template.name());
         Thread.ofVirtual().name("rolling-restart-" + template.name()).start(() -> {
             try {
+                if (seconds > 0 && !countdown(template, seconds, message == null || message.isBlank() ? DEFAULT_MESSAGE : message, log)) return;
+                countdowns.put(template.name(), 0);
                 run(template, log);
             } catch (Exception e) {
                 log.accept("§cRolling restart of §b" + template.name() + " §cstopped§8: §c" + e.getMessage());
             } finally {
+                countdowns.remove(template.name());
                 running.remove(template.name());
                 if (again.remove(template.name())) start(template, log);
             }
         });
         return true;
+    }
+
+    /** Stops a countdown; a restart that already began goes on. @return false if no countdown is running */
+    public static boolean cancel(String template) {
+        Integer left = countdowns.get(template);
+        if (left == null || left == 0) return false;
+        cancelled.add(template);
+        return true;
+    }
+
+    /** Seconds left of the countdown of a template, 0 while its servers are restarted, empty if nothing runs. */
+    public static Optional<Integer> state(String template) {
+        return Optional.ofNullable(countdowns.get(template));
+    }
+
+    private static boolean countdown(ITemplate template, int seconds, String message, Consumer<String> log) throws InterruptedException {
+        log.accept("Restarting the servers of §b" + template.name() + " §rin §b" + time(seconds) + "§r.");
+        for (int left = seconds; left > 0; left--) {
+            countdowns.put(template.name(), left);
+            if (cancelled.remove(template.name())) {
+                log.accept("Restart of §b" + template.name() + " §rcancelled.");
+                return false;
+            }
+            if (left == seconds || announceAt(left)) {
+                String text = message.replace("{time}", time(left));
+                for (var player : PocketCloud.instance().players().getAll()) {
+                    if (!onTemplate(player, template.name())) continue;
+                    player.sendMessage(text);
+                    if (left <= 5) player.sendTitle("§c" + left, text);
+                }
+            }
+            Thread.sleep(1000);
+        }
+        return !cancelled.remove(template.name());
+    }
+
+    private static boolean announceAt(int left) {
+        for (int a : ANNOUNCE_AT) if (a == left) return true;
+        return false;
+    }
+
+    private static boolean onTemplate(de.pocketcloud.api.component.player.ICloudPlayer player, String template) {
+        return player.currentServer().map(s -> template.equals(s.templateName())).orElse(false)
+                || player.currentProxy().map(s -> template.equals(s.templateName())).orElse(false);
+    }
+
+    static String time(int seconds) {
+        if (seconds >= 60 && seconds % 60 == 0) return seconds / 60 + " min";
+        if (seconds >= 60) return seconds / 60 + ":" + String.format("%02d", seconds % 60) + " min";
+        return seconds + " s";
     }
 
     /** After a template update (cluster.restartOnUpdate): restart now, or once more after the running restart. */

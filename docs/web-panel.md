@@ -20,7 +20,7 @@ to the head or the node that runs a server, like the [HTTP API](cluster/http-api
 | Overview | Players, servers, templates, uptime, charts of the last 24 h (players, servers, CPU, memory), CPU/memory/TPS of this cloud process, nodes of the cluster |
 | Console | The cloud console of the node you are connected to: live log, run any cloud command (confirmations are answered with `y`/`n`). Commands from the panel are logged as `[Panel] > ...` |
 | Servers | Filter, start servers of a template, stop all; per server: live data, save, stop, force stop, live console with commands, server files (read only) |
-| Templates | Create with a wizard (preset Lobby/Minigame/Static/Proxy/Empty, software, plugins from the plugin library), edit all settings (incl. `nodes`/`staticNode`), start a server, rolling restart, delete; browse, edit, upload and delete the template files (text files up to 1 MB open in an editor, Ctrl+S saves); file history with rollback (cluster) |
+| Templates | Create with a wizard (preset Lobby/Minigame/Static/Proxy/Empty, software, plugins from the plugin library), edit all settings (incl. `nodes`/`staticNode`), start a server, rolling restart (now or after a countdown of 1-30 min that is announced to the players, cancellable), delete; browse, edit, upload and delete the template files (text files up to 1 MB open in an editor, Ctrl+S saves); file history with rollback (cluster) |
 | Groups | Create, delete, add and remove templates |
 | Statistics | Playtime, players, peaks and busy hours per template (see below) |
 | Players | Live map (node → server → players), search through every player ever seen (also offline) with playtime and the last 30 sessions; online players: send a message/popup/title/..., transfer, kick |

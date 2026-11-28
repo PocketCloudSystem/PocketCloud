@@ -63,7 +63,8 @@ public final class TemplateCommand extends Command implements TabComplete {
         }));
 
         registerSubCommand(SubCommand.lambda("restart", this::handleRestartSub, true, subCommand -> {
-            subCommand.addParameter(new TemplateParameter("template", false));
+            subCommand.addParameter(new TemplateParameter("template", false))
+                    .addParameter(new IntegerParameter("countdown_seconds", true));
         }));
 
         registerSubCommand(SubCommand.lambda("history", this::handleHistorySub, true, subCommand -> {
@@ -93,7 +94,8 @@ public final class TemplateCommand extends Command implements TabComplete {
 
     public boolean handleRestartSub(CommandSender sender, CommandContext ctx) {
         ITemplate template = ctx.arg("template", ITemplate.class);
-        if (!RollingRestart.start(template, sender::info)) sender.error("The servers of §b{} §rare already being restarted.", template.name());
+        int countdown = ctx.hasArg("countdown_seconds") ? ctx.argInt("countdown_seconds") : 0;
+        if (!RollingRestart.start(template, Math.clamp(countdown, 0, 3600), null, sender::info)) sender.error("The servers of §b{} §rare already being restarted.", template.name());
         return true;
     }
 

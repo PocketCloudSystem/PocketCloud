@@ -147,12 +147,39 @@ public final class TemplateRoutes {
     }
 
     /** Rolling restart: replaces the servers of the template one after another. */
+    /**
+     * Rolling restart, optionally after a countdown: {@code {"countdown": 300, "message": "Restart in {time}"}} (both
+     * optional; the players on the template's servers get the message now and again until it ends).
+     */
     @PostRoute("/templates/{name}/restart")
     public void restart(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
         ITemplate template = requireTemplate(name);
-        if (!RollingRestart.start(template, line -> CloudLogger.get().info(line)))
+        JsonObject body = request.hasBody() ? request.json() : new JsonObject();
+        int countdown = body.has("countdown") ? body.get("countdown").getAsInt() : 0;
+        if (countdown < 0 || countdown > 3600) throw new HttpException(400, "countdown must be 0-3600 seconds.");
+        String text = body.has("message") && !body.get("message").isJsonNull() ? body.get("message").getAsString() : null;
+        if (!RollingRestart.start(template, countdown, text, line -> CloudLogger.get().info(line)))
             throw new HttpException(409, "The servers of " + name + " are already being restarted.");
-        response.json(message("Restarting the servers of " + name + " one after another."));
+        response.json(message(countdown > 0 ? "Restarting the servers of " + name + " in " + countdown + " s." : "Restarting the servers of " + name + " one after another."));
+    }
+
+    /** {@code {"running": bool, "secondsLeft": n}}; secondsLeft is 0 while the servers are restarted. Answered by the head. */
+    @GetRoute("/templates/{name}/restart")
+    public void restartState(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        requireTemplate(name);
+        JsonObject json = new JsonObject();
+        var state = RollingRestart.state(name);
+        json.addProperty("running", state.isPresent());
+        state.ifPresent(left -> json.addProperty("secondsLeft", left));
+        response.json(json);
+    }
+
+    /** Cancels a running countdown (a restart that began goes on). */
+    @DeleteRoute("/templates/{name}/restart")
+    public void cancelRestart(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
+        requireTemplate(name);
+        if (!RollingRestart.cancel(name)) throw new HttpException(409, "No countdown is running for " + name + ".");
+        response.json(message("Cancelled the restart of " + name + "."));
     }
 
     private TemplateReplicator requireReplicator() {

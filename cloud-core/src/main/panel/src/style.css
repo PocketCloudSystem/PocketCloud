@@ -420,3 +420,4 @@ tr.clickable:hover td, tr.clickable.active td { background: var(--surface-2); }
 .hm-label { font-size: 13px; padding-right: 10px; white-space: nowrap; }
 .hm-cell { height: 22px; border-radius: 3px; background: color-mix(in srgb, var(--accent) calc(var(--v) * 100%), var(--surface-2)); }
 .hm-cell:hover { outline: 2px solid var(--text); outline-offset: -1px; }
+.restart-banner { border-color: color-mix(in srgb, var(--warn) 50%, var(--border)); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }

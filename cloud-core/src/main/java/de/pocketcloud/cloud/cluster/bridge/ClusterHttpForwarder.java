@@ -47,7 +47,7 @@ public final class ClusterHttpForwarder {
     private static final Pattern CRASH_ROUTE = Pattern.compile("^.*/v\\d+/crashes$");
     private static final Pattern HEAD_ROUTE = Pattern.compile("^.*/v\\d+/(servers/start|templates(/.*)?|groups(/.*)?|maintenance(/.*)?|nodes/[^/]+/(drain|undrain))$");
     /** Reads only the head can answer completely. */
-    private static final Pattern HEAD_READ_ROUTE = Pattern.compile("^.*/v\\d+/templates/[^/]+/history$");
+    private static final Pattern HEAD_READ_ROUTE = Pattern.compile("^.*/v\\d+/templates/[^/]+/(history|restart)$");
     private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS", "QUERY");
     private static final Set<String> SKIPPED_HEADERS = Set.of("content-type", "content-length", "connection", "x-api-version");
 

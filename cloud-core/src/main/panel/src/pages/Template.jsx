@@ -7,6 +7,7 @@ import { navigate } from '../router.js';
 import { act, usePoll } from '../util.js';
 import { t } from '../i18n.js';
 import { Play, RotateCw, Save, Trash2 } from 'lucide-preact';
+import { RestartControl } from '../components/RestartControl.jsx';
 
 const FLAGS = [
   ['maintenance', 'Maintenance', 'Only players with the bypass can join.'],
@@ -99,6 +100,7 @@ export function Template({ name, session }) {
   const servers = usePoll(() => api('/v1/servers'), 5000);
   const nodes = usePoll(() => (session.clustered ? api('/v1/nodes') : null), 30000);
   const tpl = info.data;
+  const [restarting, setRestarting] = useState(false);
   const own = Object.values(servers.data || {}).filter((s) => s.template === name)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
@@ -114,10 +116,10 @@ export function Template({ name, session }) {
         <h1 class="grow">{name}</h1>
         {tpl && <span class="muted small">{tpl.templateType.toLowerCase()} · {tpl.serverSoftware}</span>}
         <button disabled={!tpl} onClick={start}><Play size={15} />{t('Start server')}</button>
-        <ConfirmButton disabled={!tpl || !own.length} confirmText={t('Restart all, one by one?')}
-                       onConfirm={() => act(api(path + '/restart', { method: 'POST', body: {} }))}><RotateCw size={15} />{t('Rolling restart')}</ConfirmButton>
+        <button disabled={!tpl || !own.length} onClick={() => setRestarting(true)}><RotateCw size={15} />{t('Rolling restart')}</button>
         <ConfirmButton class="danger" disabled={!tpl} confirmText={t('Delete template?')} onConfirm={remove}><Trash2 size={15} />{t('Delete')}</ConfirmButton>
       </div>
+      {tpl && <RestartControl path={path} open={restarting} onClose={() => setRestarting(false)} />}
       <ErrorNote error={info.error} />
       <Loading poll={info} />
       {tpl && (
