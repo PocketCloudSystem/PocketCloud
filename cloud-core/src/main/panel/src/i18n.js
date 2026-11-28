@@ -1,8 +1,5 @@
 // English is the key; a missing German entry shows the English text.
 const DE = {
-  'needs Linux with cgroups, systemd or taskset.': 'braucht Linux mit cgroups, systemd oder taskset.',
-  'Enforced with: {method}': 'Umgesetzt mit: {method}',
-  'only CPU, rounded up to whole cores; memory comes from the template (maxMemory).': 'nur CPU, aufgerundet auf ganze Kerne; den Speicher bestimmt das Template (maxMemory).',
   'Copying plugins…': 'Kopiere Plugins…',
   'Where players join. Always running, more servers when it fills up.': 'Hier landen die Spieler. Läuft immer, bei Andrang starten mehr Server.',
   'Minigame': 'Minigame',
@@ -115,13 +112,6 @@ const DE = {
   'Min servers': 'Min. Server', 'Max servers': 'Max. Server', 'Max players': 'Max. Spieler', 'Memory (MB)': 'Speicher (MB)',
   'Start new server at (0–1)': 'Neuen Server starten ab (0–1)', 'Startup timeout (s)': 'Start-Timeout (s)',
   'Shutdown timeout (s)': 'Stopp-Timeout (s)', 'Empty grace period (s)': 'Wartezeit wenn leer (s)', 'Priority': 'Priorität',
-  // limits
-  'Limits': 'Limits', 'Apply limits': 'Limits anwenden', 'Limits for all servers': 'Limits für alle Server',
-  'Limits are not available on this node:': 'Limits gehen auf dieser Node nicht:',
-  'CPU (% of one core, 0 = none)': 'CPU (% eines Kerns, 0 = keins)', 'Memory (MB, 0 = none)': 'Speicher (MB, 0 = keins)',
-  'Hard limits for this server until it stops. Above the memory limit the server is killed, so keep it above the template memory.':
-    'Harte Limits für diesen Server, bis er stoppt. Über dem Speicherlimit wird der Server beendet, also über dem Template-Speicher bleiben.',
-  'Caps all servers of this node together (saved in node.yml).': 'Begrenzt alle Server dieser Node zusammen (wird in node.yml gespeichert).',
   // users, roles, login
   'Password changed.': 'Passwort geändert.', 'Change password': 'Passwort ändern', 'Current password': 'Aktuelles Passwort',
   'New password': 'Neues Passwort', 'Light mode': 'Heller Modus', 'Dark mode': 'Dunkler Modus', 'Role': 'Rolle',

@@ -1,6 +1,5 @@
 package de.pocketcloud.cloud.server;
 
-import de.pocketcloud.cloud.server.util.ResourceLimits;
 import de.pocketcloud.api.CloudAPI;
 import de.pocketcloud.api.server.ServerStatus;
 import de.pocketcloud.cloud.PocketCloud;
@@ -21,10 +20,7 @@ import java.util.Map;
 public final class CloudServersHandler {
 
     public static void handleStartSuccess(@NotNull CloudServer server, @Nullable Long pid) {
-        if (pid != null) {
-            server.data().processId(pid);
-            ResourceLimits.attach(server, pid);
-        }
+        if (pid != null) server.data().processId(pid);
     }
 
     public static void handleStartFailure(@NotNull CloudServer server, @Nullable Throwable e, boolean processFailure) {

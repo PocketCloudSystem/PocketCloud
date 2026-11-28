@@ -1,11 +1,10 @@
 import { api } from '../api.js';
 import { Badge, ConfirmButton, ErrorNote, Loading, Meter } from '../components/ui.jsx';
 import { act, duration, pct, usePoll } from '../util.js';
-import { LimitsForm } from '../components/LimitsForm.jsx';
 import { t } from '../i18n.js';
 import { LogIn, LogOut } from 'lucide-preact';
 
-export function Nodes({ session }) {
+export function Nodes() {
   const nodes = usePoll(() => api('/v1/nodes'), 3000);
   const d = nodes.data;
 
@@ -42,14 +41,6 @@ export function Nodes({ session }) {
               <span>{t('Uptime')}</span><span>{n.startedAt ? duration(Date.now() - n.startedAt) : '–'}</span>
               {n.softwares && <><span>{t('Software')}</span><span class="muted small">{n.softwares.join(', ')}</span></>}
             </div>
-            {session.permissions?.includes('admin') && (
-              <details class="limits">
-                <summary>{t('Limits for all servers')}{(n.serversCpuLimit || n.serversMemoryLimitMb) ? ` · ${n.serversCpuLimit || '∞'} % CPU · ${n.serversMemoryLimitMb || '∞'} MB` : ''}</summary>
-                <LimitsForm path={`/v1/nodes/${encodeURIComponent(n.name)}/limits`} supported={n.limitsSupported !== false} method={n.limitsMethod} memory={n.limitsMemory !== false}
-                            value={{ cpuPercent: n.serversCpuLimit || 0, memoryMb: n.serversMemoryLimitMb || 0 }} onSaved={nodes.reload}
-                            hint={t('Caps all servers of this node together (saved in node.yml).')} />
-              </details>
-            )}
             <div class="row">
               {n.drain
                 ? <button onClick={() => drain(n, false)}><LogIn size={15} />{t('Undrain')}</button>

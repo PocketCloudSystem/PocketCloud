@@ -14,7 +14,6 @@ import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.util.HttpUtils;
 import de.pocketcloud.cloud.server.CloudServer;
-import de.pocketcloud.cloud.server.util.ResourceLimits;
 
 import java.util.Collection;
 
@@ -120,37 +119,6 @@ public final class ServerRoutes {
         PocketCloud.instance().servers().stop(name, force)
                 .thenSuccess(servers -> response.json(stopResponse("Attempted to stop the server.", servers)))
                 .failure(e -> response.internalServerError("Failed to stop server"));
-    }
-
-    /** Limits of a running server (answered by its node): {@code {"cpuPercent", "memoryMb", "supported", "method", "memory"}}. */
-    @GetRoute("/servers/{name}/limits")
-    public void limits(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
-        CloudServer server = localServer(name);
-        JsonObject json = LimitsJson.write(ResourceLimits.server(server.name()));
-        String reason = ResourceLimits.supported();
-        json.addProperty("supported", reason == null);
-        json.addProperty("method", ResourceLimits.method().label);
-        json.addProperty("memory", ResourceLimits.method().memory);
-        if (reason != null) json.addProperty("reason", reason);
-        response.json(json);
-    }
-
-    /** Changes the limits of a running server at once; they last until the server stops. */
-    @PutRoute("/servers/{name}/limits")
-    public void setLimits(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
-        CloudServer server = localServer(name);
-        try {
-            ResourceLimits.setServer(server, LimitsJson.read(request));
-        } catch (java.io.IOException e) {
-            throw new HttpException(501, "Could not set the limits: " + e.getMessage());
-        }
-        response.json(message("Limits of " + name + " set."));
-    }
-
-    private static CloudServer localServer(String name) {
-        if (!(PocketCloud.instance().servers().get(name).orElse(null) instanceof CloudServer server)) throw new HttpException(404, "Server not found.");
-        if (server.remote()) throw new HttpException(503, "The node of " + name + " did not take the request.");
-        return server;
     }
 
     private JsonObject stopResponse(String message, Collection<ICloudServer> servers) {

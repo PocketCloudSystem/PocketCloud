@@ -26,13 +26,13 @@ was forwarded.
 
 | Request | Processed by |
 |---------|--------------|
-| `GET /v1/servers/{name}/logs`, `POST /v1/servers/{name}/dispatch`, `POST /v1/servers/{name}/save`, `POST /v1/servers/{name}/stop`, `GET /v1/servers/{name}/files`, `/v1/servers/{name}/limits` for a server on another node | the node that runs the server |
+| `GET /v1/servers/{name}/logs`, `POST /v1/servers/{name}/dispatch`, `POST /v1/servers/{name}/save`, `POST /v1/servers/{name}/stop`, `GET /v1/servers/{name}/files` for a server on another node | the node that runs the server |
 | `POST /v1/servers/start` | the head |
 | Any non-reading method (`POST`, `PUT`, `PATCH`, `DELETE`) on `/v1/templates...`, `/v1/groups...`, `/v1/maintenance...` | the head |
 | `POST /v1/nodes/{name}/drain`, `POST /v1/nodes/{name}/undrain` | the head |
 | `GET /v1/templates/{name}/history` | the head |
 | `/v1/templates/{name}/files...` (all methods) | the node the client talks to; the template replication sends changes to the head |
-| `GET /v1/crashes?node=<name>`, `PUT /v1/nodes/{name}/limits` | that node |
+| `GET /v1/crashes?node=<name>` | that node |
 | Everything else (all `GET`/`HEAD`/`OPTIONS`/`QUERY` requests, players, plugins, notifications, `stopAll`, ...) | the node the client talks to |
 
 Forwarded requests time out after 8 s. Errors produced by forwarding:
@@ -215,17 +215,6 @@ folder (empty = the folder itself); paths that leave it (`..`, symlinks) get `40
 | `DELETE /v1/templates/{name}/files?path=` | Deletes the file or folder (recursive); not the template folder itself |
 | `GET /v1/servers/{name}/files?path=` | Like the template route, for the folder of a running server. Forwarded across nodes as text, so binary files of servers on other nodes arrive mangled |
 | `GET /v1/crashes?path=&node=` | Crash reports of the node that answers (`node` picks another one) |
-
-## Resource limits
-
-`{"cpuPercent": 150, "memoryMb": 2048}`, 0 = no limit (see [web panel](../web-panel.md#resource-limits)). `501` if the
-node cannot set limits, or a memory limit where only CPU can be limited (method *CPU cores*).
-
-| Route | Description |
-|-------|-------------|
-| `GET /v1/servers/{name}/limits` | Current limits of a running server, plus `supported` (and `reason`), `method` and `memory` (whether memory can be limited); answered by its node |
-| `PUT /v1/servers/{name}/limits` | Sets them at once, until the server stops |
-| `PUT /v1/nodes/{name}/limits` | Limits for all servers of that node together; stored in its `node.yml`. `GET /v1/nodes` shows `serversCpuLimit`, `serversMemoryLimitMb`, `limitsSupported`, `limitsMethod`, `limitsMemory` |
 
 ## Plugin library
 
