@@ -1559,6 +1559,11 @@ public final class TemplateReplicator implements ClusterModule {
         return history.records(unit);
     }
 
+    /** Whether this node's copy of a unit is part of the cluster yet; files written before that are replaced. */
+    public boolean replicated(SyncUnit unit) {
+        return (isHead() ? headVersions : applied).get(unit) != null;
+    }
+
     /** The head's current version of a unit, null if unknown. */
     public Long headVersion(SyncUnit unit) {
         UnitVersion version = headVersions.get(unit);

@@ -20,7 +20,7 @@ to the head or the node that runs a server, like the [HTTP API](cluster/http-api
 | Overview | Players, servers, templates, uptime, charts of the last 24 h (players, servers, CPU, memory), CPU/memory/TPS of this cloud process, nodes of the cluster |
 | Console | The cloud console of the node you are connected to: live log, run any cloud command (confirmations are answered with `y`/`n`). Commands from the panel are logged as `[Panel] > ...` |
 | Servers | Filter, start servers of a template, stop all; per server: live data, save, stop, force stop, live console with commands, server files (read only) |
-| Templates | Create, edit all settings (incl. `nodes`/`staticNode`), start a server, rolling restart, delete; browse, edit, upload and delete the template files (text files up to 1 MB open in an editor, Ctrl+S saves); file history with rollback (cluster) |
+| Templates | Create with a wizard (preset Lobby/Minigame/Static/Proxy/Empty, software, plugins from the plugin library), edit all settings (incl. `nodes`/`staticNode`), start a server, rolling restart, delete; browse, edit, upload and delete the template files (text files up to 1 MB open in an editor, Ctrl+S saves); file history with rollback (cluster) |
 | Groups | Create, delete, add and remove templates |
 | Players | Live map (node → server → players), search through every player ever seen (also offline) with playtime and the last 30 sessions; online players: send a message/popup/title/..., transfer, kick |
 | Maintenance | Players that may join templates in maintenance: add, remove |
@@ -43,6 +43,17 @@ Every node checks the player list every 10 seconds and records who was on which 
 cluster every node knows all players, so each node keeps the full history in `storage/internal/players/history.json`
 (saved once a minute and on shutdown). Per player it keeps first/last seen, total playtime and the last 30 sessions.
 A node that was offline misses what happened meanwhile.
+
+## Template wizard and plugin library
+
+The wizard on the Templates page creates a template in four steps: a preset (Lobby, Minigame, Static, Proxy or
+Empty: only sets template settings such as player and server counts, all of which can be changed afterwards), the
+name and software, plugins, and a summary.
+
+The plugins come from the plugin library: every file (`.phar`, `.jar`) or folder in `storage/server-plugins/` of
+the node the panel is connected to. The wizard copies the chosen ones into `plugins/` of the new template. In a
+cluster the copy waits until the new template has reached that node (a few seconds) and is then replicated like
+any other template change, so the library only has to exist on the nodes people use the panel on.
 
 ## Resource limits
 

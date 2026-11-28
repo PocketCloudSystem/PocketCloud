@@ -7,6 +7,8 @@ import de.pocketcloud.cloud.http.annotation.*;
 import de.pocketcloud.cloud.http.exception.HttpException;
 import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
+import de.pocketcloud.cloud.cluster.sync.SyncUnit;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.server.CloudServer;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 
@@ -73,6 +75,66 @@ public final class FileRoutes {
             throw new HttpException(500, "Could not delete: " + e.getMessage());
         }
         response.json(message("Deleted " + relative(root, target) + "."));
+    }
+
+    /** Copies plugins from the plugin library ({@link #pluginLibrary()}) into {@code plugins/} of the template. */
+    @PostRoute("/templates/{name}/files/plugins")
+    public void templatePlugins(HttpRequest request, HttpResponse response, @PathVariable("name") String name, @RequestBody JsonObject body) {
+        if (body == null || !body.has("plugins") || !body.get("plugins").isJsonArray()) throw new HttpException(400, "Missing field: plugins");
+        Path library = pluginLibrary();
+        Path target = templateRoot(name).resolve("plugins");
+        // a new template gets its first cluster version a few seconds after creation; earlier copies would be replaced
+        if (TemplateReplicator.get().map(r -> !r.replicated(SyncUnit.parse(name))).orElse(false))
+            throw new HttpException(409, "The template is not replicated yet, try again in a few seconds.");
+        int copied = 0;
+        for (var element : body.getAsJsonArray("plugins")) {
+            Path source = resolve(library, element.getAsString());
+            if (source.equals(library) || !Files.exists(source)) throw new HttpException(400, "Not in the plugin library: " + element.getAsString());
+            Path dest = target.resolve(library.relativize(source).toString());
+            try (Stream<Path> walk = Files.walk(source)) {
+                for (Path p : walk.toList()) {
+                    Path to = dest.resolve(source.relativize(p).toString());
+                    if (Files.isDirectory(p)) Files.createDirectories(to);
+                    else {
+                        Files.createDirectories(to.getParent());
+                        Files.copy(p, to, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+                copied++;
+            } catch (IOException e) {
+                throw new HttpException(500, "Could not copy " + element.getAsString() + ": " + e.getMessage());
+            }
+        }
+        response.json(message("Copied " + copied + " plugin(s)."));
+    }
+
+    /** Plugins people can pick for templates: files and folders in {@code storage/server-plugins} of this node. */
+    @GetRoute("/server-plugins")
+    public void pluginLibraryList(HttpRequest request, HttpResponse response) {
+        Path library = pluginLibrary();
+        JsonArray array = new JsonArray();
+        try {
+            Files.createDirectories(library);
+            try (Stream<Path> list = Files.list(library)) {
+                for (Path p : list.sorted().toList()) {
+                    JsonObject json = new JsonObject();
+                    json.addProperty("name", p.getFileName().toString());
+                    json.addProperty("directory", Files.isDirectory(p));
+                    if (!Files.isDirectory(p)) json.addProperty("size", Files.size(p));
+                    array.add(json);
+                }
+            }
+        } catch (IOException e) {
+            throw new HttpException(500, "Could not read the plugin library: " + e.getMessage());
+        }
+        JsonObject json = new JsonObject();
+        json.add("plugins", array);
+        json.addProperty("folder", library.toString());
+        response.json(json);
+    }
+
+    private static Path pluginLibrary() {
+        return PocketCloudPaths.storage().with("server-plugins").asPath().toAbsolutePath().normalize();
     }
 
     // ------------------------------------------------------------------ servers and crashes

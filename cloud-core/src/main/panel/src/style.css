@@ -397,3 +397,14 @@ tr.clickable:hover td, tr.clickable.active td { background: var(--surface-2); }
 .session-bar > div.open { background: var(--ok); }
 .grid.split.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 @media (max-width: 1100px) { .grid.split.even { grid-template-columns: minmax(0, 1fr); } }
+
+/* template wizard */
+.wizard-steps { list-style: none; display: flex; gap: 8px; margin: 0; padding: 0; flex-wrap: wrap; }
+.wizard-steps li { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--surface-2); }
+.wizard-steps li span, .wizard-steps li svg { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--border); font-size: 11px; }
+.wizard-steps li.current { color: var(--text); font-weight: 600; }
+.wizard-steps li.current span { background: var(--accent); color: #fff; }
+.wizard-steps li.done svg { background: var(--ok); color: #fff; padding: 3px; }
+.summary { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; }

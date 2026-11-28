@@ -227,6 +227,13 @@ node cannot set cgroup limits.
 | `PUT /v1/servers/{name}/limits` | Sets them at once, until the server stops |
 | `PUT /v1/nodes/{name}/limits` | Limits for all servers of that node together; stored in its `node.yml`. `GET /v1/nodes` shows `serversCpuLimit`, `serversMemoryLimitMb`, `limitsSupported` |
 
+## Plugin library
+
+| Route | |
+|-------|--|
+| `GET /v1/server-plugins` | Files and folders in `storage/server-plugins/` of the answering node: `{"plugins": [{name, directory, size}], "folder"}` |
+| `POST /v1/templates/{name}/files/plugins` | `{"plugins": ["EconomyAPI.phar", ...]}` copies them from the library into `plugins/` of the template (answered locally, replicated like other file changes). `409` while a new template has not reached this node yet: try again a few seconds later |
+
 ## Player history
 
 | Route | |
