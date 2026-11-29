@@ -5,7 +5,7 @@ Usage: wiki_sync.py <docs dir> <wiki checkout>
 
 docs/README.md becomes Home, docs/x-y.md becomes X-Y, docs/cluster/README.md becomes Cluster and docs/cluster/x.md
 becomes Cluster-X. Links between docs pages are rewritten to wiki page names, images point to the raw files of the
-`java` branch and other files to GitHub. _Sidebar.md is generated.
+`main` branch and other files to GitHub. _Sidebar.md is generated.
 
 On the first run (no .java-docs file in the wiki) every existing page is renamed to PHP-<name> and kept as
 "Legacy PHP". Later runs delete pages whose docs file was removed and leave unknown pages alone.
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 REPO = "PocketCloudSystem/PocketCloud"
-BRANCH = "java"
+BRANCH = "main"
 WIKI_URL = f"https://github.com/{REPO}/wiki/"
 MARKER = ".java-docs"
 UPPER = {"api": "API", "http": "HTTP"}

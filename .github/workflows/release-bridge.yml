@@ -2,7 +2,7 @@ name: Release cloud-bridge
 
 on:
   push:
-    branches: [ java ]
+    branches: [ main ]
     paths:
       - 'cloud-bridge/pom.xml'
 

@@ -4,7 +4,7 @@ PocketCloud is a cloud system for Minecraft Bedrock networks. It starts, stops a
 [PowerNukkitX](https://github.com/PowerNukkitX/PowerNukkitX) servers and [WaterdogPE](https://github.com/WaterdogPE/WaterdogPE)
 proxies from templates, on one machine or on a cluster of machines.
 
-These pages describe the Java version (PocketCloud V4, branch `java`). The pages of the old PHP version are under
+These pages describe the Java version (PocketCloud V4, branch `main`). The pages of the old PHP version are under
 **Legacy PHP** in the sidebar.
 
 ## Start here

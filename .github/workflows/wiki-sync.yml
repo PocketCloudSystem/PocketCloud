@@ -2,7 +2,7 @@ name: Sync docs to wiki
 
 on:
   push:
-    branches: [java]
+    branches: [main]
     paths:
       - 'docs/**'
       - '.github/scripts/wiki_sync.py'

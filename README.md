@@ -107,7 +107,7 @@ its documentation is under **Legacy PHP** in the wiki.
 ## Documentation
 
 Everything is in the [wiki](https://github.com/PocketCloudSystem/PocketCloud/wiki). The wiki is generated from
-[`docs/`](docs/README.md) on every push to `java`, so a pull request can change both code and docs.
+[`docs/`](docs/README.md) on every push to `main`, so a pull request can change both code and docs.
 
 ## Contributing
 
@@ -117,7 +117,7 @@ Bug reports, ideas and pull requests are welcome.
    so we can agree on the approach.
 2. Build with Java 25 and Maven: `mvn -B install` (`-DskipPanel` skips the web panel build, which needs no local
    Node.js but takes a while). Tests: `mvn -B -DskipPanel test`. The jar ends up in `target/cloud-core/compiled/`.
-3. Open a pull request against `java`. Keep one change per pull request and update `docs/` when behaviour changes.
+3. Open a pull request against `main`. Keep one change per pull request and update `docs/` when behaviour changes.
 
 Questions about the code: [Discord](https://discord.gg/3HbPEpaE3T).
 
