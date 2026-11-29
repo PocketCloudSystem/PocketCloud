@@ -376,7 +376,7 @@ public final class PocketCloud implements CloudAPI {
     private void printBanner() {
         console().clear();
         CloudLogger.get().emptyLine()
-                .withoutFormat("  §bPocket§3Cloud §8- §rA cloud system for §lPocketMine-MP servers§r with §lProxy support§r §8- §b{} §8- §rdeveloped by §b{}", VersionInfo.VERSION + (VersionInfo.BETA ? "§c@BETA" : ""), String.join("§8, §b", VersionInfo.DEVELOPERS))
+                .withoutFormat("  §bPocket§3Cloud §8- §rA cloud system for §lPowerNukkitX servers§r with §lWaterdogPE proxy support§r §8- §b{} §8- §rdeveloped by §b{}", VersionInfo.VERSION + (VersionInfo.BETA ? "§c@BETA" : ""), String.join("§8, §b", VersionInfo.DEVELOPERS))
                 .withoutFormat("  Join our discord for information: §bhttps://discord.gg/3HbPEpaE3T")
                 .emptyLine();
     }
