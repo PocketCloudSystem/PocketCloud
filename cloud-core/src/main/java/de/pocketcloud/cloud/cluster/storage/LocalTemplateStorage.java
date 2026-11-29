@@ -85,6 +85,8 @@ public final class LocalTemplateStorage implements TemplateStorage {
     public void storeInTemplate(String template, String relativePath, Path source) throws IOException {
         Path dst = localTemplatePath(template).resolve(relativePath);
         TemplateLocks.<IOException>read(localTemplatePath(template), () -> {
+            // a deleted template must not be recreated by a server that stops late (it would replicate again)
+            if (!Files.isDirectory(localTemplatePath(template))) return;
             if (Files.isRegularFile(source)) {
                 Files.copy(source, dst, StandardCopyOption.REPLACE_EXISTING);
             } else if (Files.isDirectory(source)) {
@@ -95,9 +97,14 @@ public final class LocalTemplateStorage implements TemplateStorage {
 
     @Override
     public void archiveLog(String template, String archiveFileName, Path source) throws IOException {
-        Path archive = localTemplatePath(template).resolve(LOG_ARCHIVE);
-        FileUtils.createDir(archive);
-        Files.copy(source, archive.resolve(archiveFileName), StandardCopyOption.REPLACE_EXISTING);
+        Path root = localTemplatePath(template);
+        Path archive = root.resolve(LOG_ARCHIVE);
+        // read lock: an archive written during a template swap would end up in the old folder and be deleted
+        TemplateLocks.<IOException>read(root, () -> {
+            if (!Files.isDirectory(root)) return; // see storeInTemplate
+            FileUtils.createDir(archive);
+            Files.copy(source, archive.resolve(archiveFileName), StandardCopyOption.REPLACE_EXISTING);
+        });
     }
 
     @Override

@@ -204,7 +204,7 @@ public final class ServerRecovery implements ClusterModule {
         if (candidates.remove(record.uuid) == null) return;
         dirty = true;
         if (KILL.equals(decision)) {
-            CloudLogger.get().warn("Stopping §b{} §rfrom the last run: another server replaced it in the meantime.", record.name);
+            CloudLogger.get().warn("Stopping §b{} §rfrom the last run: it was replaced or its template was deleted.", record.name);
             CloudLogger.get().debug("Killing {} (pid {}): written off or replaced ({}).", record.name, record.pid, by);
             cleanup(record, true);
             return;
@@ -267,9 +267,11 @@ public final class ServerRecovery implements ClusterModule {
 
     /**
      * ADOPT if the head still knows the server on that node with the same uuid, or does not know the name and did
-     * not write the server off. KILL if the server was written off or its name belongs to another server now.
+     * not write the server off. KILL if the server was written off, its name belongs to another server now, or its
+     * template was deleted (an adopted server would keep the deleted template alive).
      */
     private String decide(String from, LocalServerRecord record) {
+        if (PocketCloud.instance().templates().get(record.template).isEmpty()) return KILL;
         CloudServer existing = (CloudServer) PocketCloud.instance().servers().get(record.name).orElse(null);
         if (existing != null) {
             return nodeOf(existing).equals(from) && existing.uuid().toString().equals(record.uuid) ? ADOPT : KILL;

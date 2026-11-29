@@ -53,12 +53,14 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
     @Override
     public void create(IServerGroupBuilder builder) {
         ServerGroup serverGroup = (ServerGroup) builder.build();
+        if (!checkName(serverGroup.name())) throw new IllegalArgumentException("ServerGroup name must only contain letters, numbers, underscores and hyphens");
         if (ClusterDataModule.forwardGroupCreate(serverGroup)) return;
         createGroup(serverGroup);
     }
 
     /** Creates the group on this node; in a cluster only called on the head. */
     public void createGroup(ServerGroup serverGroup) {
+        if (!checkName(serverGroup.name())) throw new IllegalArgumentException("ServerGroup name must only contain letters, numbers, underscores and hyphens");
         Benchmark.startTiming("server_group_creation");
         try {
             ServerGroupCreateEvent ev = new ServerGroupCreateEvent(serverGroup);

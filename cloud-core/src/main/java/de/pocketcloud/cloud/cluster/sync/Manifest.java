@@ -10,6 +10,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -21,10 +22,19 @@ import java.util.zip.GZIPOutputStream;
 public final class Manifest {
 
     public static final String DIR = "dir";
+    private static final int MAX_DECOMPRESSED = 64 * 1024 * 1024;
     public static final Manifest EMPTY = new Manifest(new TreeMap<>());
     private static final Gson GSON = new Gson();
 
     public record Entry(String path, long size, String sha) {
+        private static final Pattern SHA = Pattern.compile("[0-9a-f]{64}");
+
+        public Entry {
+            // the sha names a blob file and comes from other nodes: anything else could point outside the blob folder
+            if (sha == null || !(DIR.equals(sha) || SHA.matcher(sha).matches())) throw new IllegalArgumentException("invalid sha " + sha);
+            if (size < 0) throw new IllegalArgumentException("invalid size " + size);
+        }
+
         public boolean directory() {
             return path.endsWith("/");
         }
@@ -158,7 +168,9 @@ public final class Manifest {
 
     public static String decompress(String data) {
         try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(Base64.getDecoder().decode(data)))) {
-            return new String(gzip.readAllBytes(), StandardCharsets.UTF_8);
+            byte[] text = gzip.readNBytes(MAX_DECOMPRESSED + 1);
+            if (text.length > MAX_DECOMPRESSED) throw new IOException("compressed data is larger than " + MAX_DECOMPRESSED + " bytes");
+            return new String(text, StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

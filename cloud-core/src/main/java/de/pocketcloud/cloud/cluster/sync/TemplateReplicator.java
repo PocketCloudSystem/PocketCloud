@@ -1317,6 +1317,7 @@ public final class TemplateReplicator implements ClusterModule {
         headVersions.put(unit, now);
         logUpdated(unit, node);
         if (!unit.meta()) RollingRestart.onTemplateUpdated(unit.display());
+        else MetaReloader.reload(); // a hand edit or backup restore on the head; else the next save writes the old state back
         CloudLogger.get().debug("{} is now version {} ({} changed, {} removed).",
                 unit.display(), now.version(), files(Manifest.changed(previous, now.manifest())), files(Manifest.removed(previous, now.manifest())));
         broadcastVersion(unit, origin);
