@@ -95,7 +95,8 @@ PowerNukkitX, WaterdogPE and the bridge plugin are downloaded by the cloud.
 
 ## Status
 
-PocketCloud V4 for Java is new (version 1.0.0). Expect rough edges and report them, the cluster especially: test it
+PocketCloud for Java is a complete rewrite, not a continuation of the PHP V4, and it is new (version 1.0.0). Expect
+rough edges and report them, the cluster especially: test it
 before you move a production network onto several machines.
 Releases: [`latest-core`](https://github.com/PocketCloudSystem/PocketCloud/releases/tag/latest-core) (the cloud) and
 [`latest-bridge`](https://github.com/PocketCloudSystem/PocketCloud/releases/tag/latest-bridge) (the server plugin,
