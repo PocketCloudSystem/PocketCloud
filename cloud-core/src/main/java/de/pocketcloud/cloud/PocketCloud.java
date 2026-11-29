@@ -302,6 +302,7 @@ public final class PocketCloud implements CloudAPI {
         new CloudReadyEvent(startTime).call();
         de.pocketcloud.cloud.backup.BackupService.startSchedule();
         de.pocketcloud.cloud.scheduler.CommandScheduler.start();
+        de.pocketcloud.cloud.util.CloudMetrics.start();
 
         ticker().tick();
     }
@@ -437,6 +438,7 @@ public final class PocketCloud implements CloudAPI {
         loader().unloadAll();
         de.pocketcloud.cloud.backup.BackupService.stopSchedule();
         de.pocketcloud.cloud.scheduler.CommandScheduler.stop();
+        de.pocketcloud.cloud.util.CloudMetrics.stop();
         cluster().close();
 
         if (config().writeTimingsOnShutdown()) {

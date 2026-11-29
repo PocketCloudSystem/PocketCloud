@@ -44,6 +44,9 @@ public final class MainConfig extends OkaeriConfig implements ICloudConfig {
     @Exclude // own file, see PocketCloud#loadConfigs
     private BackupConfiguration backups = new BackupConfiguration();
 
+    @Comment({"bStats.org usage statistics."})
+    private BStatsConfiguration bStats = new BStatsConfiguration();
+
     @Comment({"The network configuration for the cloud."})
     private NetworkConfiguration network = new NetworkConfiguration();
 
@@ -68,5 +71,6 @@ public final class MainConfig extends OkaeriConfig implements ICloudConfig {
 
         paths.validate();
         network.validate();
+        bStats.validate();
     }
 }

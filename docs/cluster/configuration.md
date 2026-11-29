@@ -25,7 +25,7 @@ The settings of the cloud are split over several files in `storage/configs/`:
 
 | File | Content |
 |------|---------|
-| `config.yml` | `cloudName`, `language`, `provider`, update checks, `paths`, `network` (bridge port) |
+| `config.yml` | `cloudName`, `language`, `provider`, update checks, `paths`, `bStats`, `network` (bridge port) |
 | `cluster.yml` | Settings for several nodes: `strategy`, `templateStorage`, `restartOnUpdate`, `nodeTimeout`, `s3` |
 | `redis.yml` | Redis connection |
 | `mysql.yml` | MySQL connection (only with `provider: mysql`) |
@@ -71,6 +71,24 @@ Missing folders are created at startup. Changes need a restart; existing files a
 yourself before you change the path. The paths are per node: in a cluster every node reads its own `config.yml`.
 Several nodes on one machine can share the software folder; do not share `inGame` between nodes with the `json`
 provider, because each node writes its own whitelist and notification list there.
+
+### bStats
+
+```yaml
+bStats:
+  enabled: true
+  serverUuid: <random>
+  logFailedRequests: false
+  logSentData: false
+  logResponseStatusText: false
+```
+
+The cloud sends anonymous usage statistics to [bStats](https://bstats.org) (service id 28627, the same as the PHP
+version) with the official bStats `MetricsBase`: number of players and managed servers, cloud version, Java version and
+OS. The first send is 3 to 6 minutes after the start, then every 30 minutes. In a cluster only the current head sends,
+so players and servers are not counted twice. `enabled: false` turns it off (needs a restart). `serverUuid` is created
+on the first start; delete it to get a new one. The `log*` keys print failed requests, the sent data and the response
+into the console.
 
 ### cluster.yml
 
