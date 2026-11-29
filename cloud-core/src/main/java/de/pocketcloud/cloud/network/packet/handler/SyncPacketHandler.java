@@ -51,6 +51,8 @@ public final class SyncPacketHandler implements PacketListener {
                 .ifPresent(s -> {
                     var storage = data.readMap();
                     s.storage().syncIn(storage);
+                    s.storage().syncOut(); // to the other servers of this node, they kept the old storage
+                    // shortcut: in a cluster only this node and the owner node pass it on to their servers; send it to every node when 3+ nodes need it
                     if (s instanceof CloudServer cs && cs.remote()) {
                         BridgeClusterModule.get().ifPresent(m -> m.requestAction(cs, NodeServerActionPacket.Action.STORAGE, null, storage));
                     }

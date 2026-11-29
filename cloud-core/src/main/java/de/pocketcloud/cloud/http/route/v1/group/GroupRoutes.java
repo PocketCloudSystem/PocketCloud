@@ -57,8 +57,12 @@ public final class GroupRoutes {
             throw new HttpException(409, "Group already exists.");
         }
 
-        IServerGroup group = ServerGroup.read(HttpUtils.toMap(body));
-        PocketCloud.instance().serverGroups().create(ServerGroupBuilder.of(group));
+        try {
+            IServerGroup group = ServerGroup.read(HttpUtils.toMap(body));
+            PocketCloud.instance().serverGroups().create(ServerGroupBuilder.of(group));
+        } catch (IllegalArgumentException | ClassCastException e) {
+            throw new HttpException(400, e.getMessage() == null ? "Please use the correct data types for your values." : e.getMessage());
+        }
         response.json(message("Created the group."));
     }
 

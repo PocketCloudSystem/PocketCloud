@@ -2,26 +2,26 @@ package de.pocketcloud.cloud.http.route.v1.template;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import de.pocketcloud.cloud.cluster.sync.SyncUnit;
-import de.pocketcloud.cloud.cluster.sync.TemplateHistory;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
-import de.pocketcloud.cloud.console.log.CloudLogger;
-import de.pocketcloud.cloud.server.RollingRestart;
 import com.google.gson.reflect.TypeToken;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.player.ICloudPlayer;
 import de.pocketcloud.api.component.software.IServerSoftware;
 import de.pocketcloud.api.component.template.ITemplate;
-import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.api.search.TemplateSearchQuery;
+import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.api.template.util.TemplateEditData;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.builder.TemplateBuilder;
+import de.pocketcloud.cloud.cluster.sync.SyncUnit;
+import de.pocketcloud.cloud.cluster.sync.TemplateHistory;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
+import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.http.annotation.*;
 import de.pocketcloud.cloud.http.exception.HttpException;
 import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.util.HttpUtils;
+import de.pocketcloud.cloud.server.RollingRestart;
 import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.common.util.FileUtils;
 
@@ -106,7 +106,7 @@ public final class TemplateRoutes {
     @DeleteRoute("/templates/{name}")
     public void remove(HttpRequest request, HttpResponse response, @PathVariable("name") String name) {
         ITemplate template = requireTemplate(name);
-        PocketCloud.instance().templates().remove(template);
+        PocketCloud.instance().templates().delete(template); // remove() only dropped it from memory on this node
         response.json(message("Removed the template."));
     }
 

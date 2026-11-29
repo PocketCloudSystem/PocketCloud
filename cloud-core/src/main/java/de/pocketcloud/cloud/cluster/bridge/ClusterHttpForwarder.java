@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.cluster.bridge;
 
+import com.google.gson.JsonObject;
 import de.pocketcloud.api.component.server.ICloudServer;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cluster.ClusterManager;
@@ -189,10 +190,14 @@ public final class ClusterHttpForwarder {
             try {
                 Map<String, Object> headers = new HashMap<>();
                 result.headers().forEach(h -> headers.put(h.getKey(), h.getValue()));
-                String content = result.content().toString(CharsetUtil.UTF_8);
-                if (content.length() > BridgeClusterModule.MAX_TEXT_CHARS) {
-                    content = content.substring(content.length() - BridgeClusterModule.MAX_TEXT_CHARS);
+                // bytes, not chars: the packet limit counts bytes; cutting the body would return broken data with 200
+                if (result.content().readableBytes() > BridgeClusterModule.MAX_TEXT_CHARS) {
+                    JsonObject error = new JsonObject();
+                    error.addProperty("error", HttpResponseStatus.BAD_GATEWAY.reasonPhrase());
+                    error.addProperty("message", "The response of node " + module.cluster().nodeName() + " is too large to forward (" + result.content().readableBytes() + " bytes).");
+                    return new NodeHttpForwardResultPacket(HttpResponseStatus.BAD_GATEWAY.code(), Map.of("content-type", "application/json"), error.toString());
                 }
+                String content = result.content().toString(CharsetUtil.UTF_8);
                 return new NodeHttpForwardResultPacket(result.status().code(), headers, content);
             } finally {
                 result.release();

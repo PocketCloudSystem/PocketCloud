@@ -27,11 +27,9 @@ import de.pocketcloud.shared.event.server.ServerVerificationDeniedEvent;
 import de.pocketcloud.shared.event.server.ServerVerifiedEvent;
 import de.pocketcloud.shared.network.packet.type.ActionFailureReason;
 import de.pocketcloud.shared.network.packet.type.NotificationType;
-import lombok.SneakyThrows;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -113,14 +111,15 @@ public final class ServerPacketHandler implements PacketListener {
                 .failure(_ -> packet.sendResponse(ServerSaveResponsePacket.create(ActionFailureReason.REQUEST_TIMEOUT), sender));
     }
 
-    @SneakyThrows
     @PacketHandler({ServerStartRequestPacket.class})
     public void handle(ServerStartRequestPacket packet, ServerClient sender) {
         var tmpl = PocketCloud.instance().templates().get(packet.getTemplateName()).orElse(null);
         if (tmpl != null) {
             if (PocketCloud.instance().servers().query(ServerSearchQuery.create().ofTemplate(tmpl)).size() < tmpl.settings().maxServerCount()) {
-                Collection<String> servers = PocketCloud.instance().servers().start(tmpl, packet.getCount()).get();
-                packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.NONE, servers), sender);
+                // not get(): on a follower start() waits for the head, which would block the tick thread
+                PocketCloud.instance().servers().start(tmpl, packet.getCount())
+                        .thenSuccess(servers -> packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.NONE, servers), sender))
+                        .failure(_ -> packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.REQUEST_TIMEOUT, List.of()), sender));
             } else {
                 packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.MAX_SERVERS_REACHED, List.of()), sender);
             }

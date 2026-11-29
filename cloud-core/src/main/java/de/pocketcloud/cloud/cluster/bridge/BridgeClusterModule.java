@@ -274,7 +274,10 @@ public final class BridgeClusterModule implements ClusterModule {
                     cluster.respond(channel, request, NodeServerActionResultPacket.ok(null, null));
                 }
                 case STORAGE -> {
-                    if (request.getData() != null) server.storage().syncIn(request.getData());
+                    if (request.getData() != null) {
+                        server.storage().syncIn(request.getData());
+                        server.storage().syncOut();
+                    }
                     cluster.respond(channel, request, NodeServerActionResultPacket.ok(null, null));
                 }
             }

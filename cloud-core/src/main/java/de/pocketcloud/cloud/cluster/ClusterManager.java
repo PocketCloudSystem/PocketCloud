@@ -1,14 +1,19 @@
 package de.pocketcloud.cloud.cluster;
 
+import de.pocketcloud.api.cluster.INodeProvider;
 import de.pocketcloud.api.component.server.ICloudServer;
 import de.pocketcloud.api.component.template.ITemplate;
+import de.pocketcloud.api.server.ServerStatus;
 import de.pocketcloud.cloud.PocketCloud;
-import de.pocketcloud.shared.network.packet.type.NotificationType;
 import de.pocketcloud.cloud.cluster.bridge.BridgeClusterModule;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
+import de.pocketcloud.cloud.cluster.logs.LogStreamModule;
 import de.pocketcloud.cloud.cluster.net.ClusterNetwork;
 import de.pocketcloud.cloud.cluster.net.packet.*;
 import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
 import de.pocketcloud.cloud.cluster.redis.RedisConnection;
+import de.pocketcloud.cloud.cluster.scheduling.SchedulingModule;
+import de.pocketcloud.cloud.cluster.security.CertificateModule;
 import de.pocketcloud.cloud.cluster.security.ClusterCertificates;
 import de.pocketcloud.cloud.cluster.security.JoinToken;
 import de.pocketcloud.cloud.cluster.state.ClusterStateStore;
@@ -17,6 +22,7 @@ import de.pocketcloud.cloud.cluster.state.RedisStateStore;
 import de.pocketcloud.cloud.cluster.state.StateKeys;
 import de.pocketcloud.cloud.cluster.storage.LocalTemplateStorage;
 import de.pocketcloud.cloud.cluster.storage.TemplateStorage;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.config.sub.RedisConfiguration;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.server.CloudServer;
@@ -26,32 +32,25 @@ import de.pocketcloud.common.concurrent.Promise;
 import de.pocketcloud.network.packet.CloudPacket;
 import de.pocketcloud.network.packet.RequestPacket;
 import de.pocketcloud.network.packet.ResponsePacket;
+import de.pocketcloud.shared.network.packet.type.NotificationType;
+import io.lettuce.core.ScriptOutputType;
 import io.netty.channel.Channel;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import de.pocketcloud.api.cluster.INodeProvider;
-import de.pocketcloud.api.server.ServerStatus;
-import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
-import de.pocketcloud.cloud.cluster.logs.LogStreamModule;
-import de.pocketcloud.cloud.cluster.scheduling.SchedulingModule;
-import de.pocketcloud.cloud.cluster.security.CertificateModule;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
-import io.lettuce.core.ScriptOutputType;
-import java.io.IOException;
-import java.nio.file.attribute.PosixFilePermissions;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
-import java.util.concurrent.TimeoutException;
 
 /**
  * Entry point of the cluster layer.
@@ -276,6 +275,10 @@ public final class ClusterManager {
 
             JoinToken token = JoinToken.decode(raw);
             certificates.install(token);
+            // the term and member list of an earlier cluster would make the new cluster's head step down
+            Files.deleteIfExists(directory.resolve("term.json"));
+            Files.deleteIfExists(directory.resolve("members.json"));
+            election = new HeadElection(this, directory.resolve("term.json"));
 
             NodeConfig config = nodeConfig();
             config.name(token.nodeName());
@@ -331,11 +334,7 @@ public final class ClusterManager {
         Path dir = PocketCloudPaths.storage().internal().with("cluster").asPath().resolve("join-tokens");
         Files.createDirectories(dir);
         Path file = dir.resolve(node + ".token").toAbsolutePath();
-        Files.writeString(file, token);
-        try {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
-        } catch (UnsupportedOperationException ignored) {
-        }
+        ClusterCertificates.writeSecret(file, token);
         return file;
     }
 
@@ -347,7 +346,7 @@ public final class ClusterManager {
         }
         Path dir = PocketCloudPaths.storage().internal().with("cluster").asPath();
         Files.createDirectories(dir);
-        Files.writeString(dir.resolve("join-token"), token);
+        ClusterCertificates.writeSecret(dir.resolve("join-token"), token); // holds the node's private key
     }
 
     // ------------------------------------------------------------------ connections
@@ -407,6 +406,14 @@ public final class ClusterManager {
         }
 
         adoptMembers(response.getMembers());
+        // the inbound side checks this in handleHello; a removed node that still runs must not get in by being dialed
+        if (!members.contains(id.name())) {
+            if (throttle("not-member:" + id.name())) {
+                CloudLogger.get().warn("The node at §b{} §r(§b{}§r) is not a member of this cluster. Connection closed.", endpoint, id.name());
+            }
+            channel.close();
+            return;
+        }
         register(channel, id, true);
     }
 

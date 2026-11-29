@@ -51,7 +51,7 @@ public final class PlayerPacketHandler implements PacketListener {
             if (!retried && server.template().templateType().isServer() && BridgeClusterModule.get().isPresent()
                     && PocketCloud.instance().players().get(packet.getPlayerName()).isEmpty()) {
                 CompletableFuture.delayedExecutor(CLUSTER_CONNECT_DELAY_MS, TimeUnit.MILLISECONDS)
-                        .execute(() -> handleConnect(packet, server, true));
+                        .execute(() -> PocketCloud.instance().packetQueue().submit(() -> handleConnect(packet, server, true))); // back on the tick thread
                 return;
             }
 

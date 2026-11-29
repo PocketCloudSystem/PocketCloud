@@ -5,13 +5,12 @@ import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.server.ICloudServer;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.network.client.IServerClient;
-import de.pocketcloud.api.search.ServerGroupSearchQuery;
 import de.pocketcloud.api.server.ServerStatus;
+import de.pocketcloud.api.server.VerificationStatus;
 import de.pocketcloud.api.template.TemplateType;
 import io.netty.channel.Channel;
 
 import java.util.function.Predicate;
-import de.pocketcloud.api.server.VerificationStatus;
 
 public final class PacketExcluder {
 
@@ -59,9 +58,9 @@ public final class PacketExcluder {
     }
 
     public PacketExcluder serverGroupName(String serverGroupName) {
-        predicate = predicate.or(target -> target instanceof ICloudServer s && !CloudAPI.instance().serverGroups().query(ServerGroupSearchQuery.create()
-                .nameStartsWith(serverGroupName)
-                .withTemplates(s.templateName())).isEmpty());
+        // exact name: a prefix match also excluded "lobby-vip" for "lobby"
+        predicate = predicate.or(target -> target instanceof ICloudServer s && CloudAPI.instance().serverGroups().get(serverGroupName)
+                .map(group -> group.is(s.templateName())).orElse(false));
         return this;
     }
 

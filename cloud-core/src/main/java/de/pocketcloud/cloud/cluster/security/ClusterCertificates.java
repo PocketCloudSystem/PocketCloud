@@ -19,6 +19,7 @@ import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.bouncycastle.openssl.jcajce.JcaPEMWriter;
 import org.bouncycastle.openssl.jcajce.JcaPKCS8Generator;
 import org.bouncycastle.operator.ContentSigner;
+import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
 import javax.net.ssl.SSLException;
@@ -36,7 +37,6 @@ import java.security.spec.ECGenParameterSpec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
-import org.bouncycastle.operator.OperatorCreationException;
 
 /**
  * Cluster PKI: a private cluster CA signs one certificate per node (CN = node name).
@@ -190,6 +190,8 @@ public final class ClusterCertificates {
      */
     public void install(JoinToken token) throws IOException, GeneralSecurityException {
         Files.createDirectories(directory);
+        // a CA key of an earlier cluster would sign tokens and renewals the new cluster rejects
+        Files.deleteIfExists(caKeyFile());
         Files.writeString(caCertFile(), token.caCertificatePem());
         Files.writeString(nodeCertFile(), token.nodeCertificatePem());
         writeSecret(nodeKeyFile(), token.nodeKeyPem());
@@ -292,12 +294,15 @@ public final class ClusterCertificates {
         return new BigInteger(127, RANDOM);
     }
 
-    private static void writeSecret(Path file, String content) throws IOException {
-        Files.writeString(file, content);
+    /** Writes a file only the owner can read; created that way, so it is never readable by others in between. */
+    public static void writeSecret(Path file, String content) throws IOException {
+        Files.deleteIfExists(file);
         try {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
-        } catch (UnsupportedOperationException ignored) {
+            Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+        } catch (UnsupportedOperationException e) {
+            Files.createFile(file);
         }
+        Files.writeString(file, content);
     }
 
     private Path caCertFile() {

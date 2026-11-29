@@ -1,16 +1,17 @@
 package de.pocketcloud.cloud.cluster.storage;
 
 import de.pocketcloud.api.template.TemplateType;
+import de.pocketcloud.cloud.cluster.sync.SyncUnit;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.util.FileUtils;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Set;
-import de.pocketcloud.cloud.cluster.sync.SyncUnit;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 
 /**
  * {@link TemplateStorage} on the local file system ({@code templates/}, {@code groups/}).
@@ -102,8 +103,12 @@ public final class LocalTemplateStorage implements TemplateStorage {
         // read lock: an archive written during a template swap would end up in the old folder and be deleted
         TemplateLocks.<IOException>read(root, () -> {
             if (!Files.isDirectory(root)) return; // see storeInTemplate
-            FileUtils.createDir(archive);
-            Files.copy(source, archive.resolve(archiveFileName), StandardCopyOption.REPLACE_EXISTING);
+            try {
+                FileUtils.createDir(archive);
+                Files.copy(source, archive.resolve(archiveFileName), StandardCopyOption.REPLACE_EXISTING);
+            } catch (NoSuchFileException ignored) {
+                // the template was deleted right now
+            }
         });
     }
 

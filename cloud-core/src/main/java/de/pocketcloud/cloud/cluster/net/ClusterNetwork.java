@@ -1,6 +1,7 @@
 package de.pocketcloud.cloud.cluster.net;
 
 import de.pocketcloud.api.network.packet.Packet;
+import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cluster.ClusterManager;
 import de.pocketcloud.cloud.cluster.security.ClusterCertificates;
 import de.pocketcloud.cloud.console.log.CloudLogger;
@@ -8,6 +9,7 @@ import de.pocketcloud.network.codec.CloudPacketDecoder;
 import de.pocketcloud.network.codec.CloudPacketEncoder;
 import de.pocketcloud.network.packet.CloudPacket;
 import de.pocketcloud.network.packet.RequestPacket;
+import de.pocketcloud.network.packet.RequestPacketFailureReason;
 import de.pocketcloud.network.packet.ResponsePacket;
 import de.pocketcloud.network.request.RequestManager;
 import de.pocketcloud.network.traffic.PacketTrafficListener;
@@ -21,20 +23,20 @@ import io.netty.channel.epoll.EpollSocketChannel;
 import io.netty.channel.nio.NioIoHandler;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.channel.socket.nio.NioSocketChannel;
+import io.netty.handler.codec.DecoderException;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslHandler;
 import io.netty.handler.ssl.SslHandshakeCompletionEvent;
 import io.netty.handler.timeout.ReadTimeoutHandler;
-import de.pocketcloud.cloud.PocketCloud;
 import io.netty.util.AttributeKey;
 
 import javax.net.ssl.SSLException;
 import javax.net.ssl.SSLPeerUnverifiedException;
 import java.net.InetSocketAddress;
+import java.nio.channels.ClosedChannelException;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.concurrent.TimeUnit;
-import io.netty.handler.codec.DecoderException;
 
 /**
  * TLS server and client for node-to-node connections. Uses the packet codec of cloud-network
@@ -128,7 +130,20 @@ public final class ClusterNetwork {
     }
 
     public void send(Channel channel, CloudPacket packet) {
-        if (channel != null && channel.isActive()) channel.writeAndFlush(packet);
+        if (channel == null || !channel.isActive()) {
+            failRequest(packet, new ClosedChannelException());
+            return;
+        }
+        // a request is only registered (and timed out) once it was encoded: a failed write must fail it here
+        channel.writeAndFlush(packet).addListener(future -> {
+            if (!future.isSuccess()) failRequest(packet, future.cause());
+        });
+    }
+
+    private void failRequest(CloudPacket packet, Throwable cause) {
+        if (!(packet instanceof RequestPacket request)) return;
+        if (request.getRequestId() != null && requests.get(request.getRequestId()).isPresent()) requests.reject(request, cause);
+        else request.invokeClosures(true, null, RequestPacketFailureReason.EXCEPTION, cause);
     }
 
     public ClusterPacketRegistry registry() {
