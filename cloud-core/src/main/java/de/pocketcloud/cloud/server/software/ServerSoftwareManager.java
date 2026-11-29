@@ -9,6 +9,7 @@ import de.pocketcloud.api.provider.write.IWriteSoftwareProvider;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.template.util.TemplateTypeHelper;
+import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.lifecycle.Loadable;
 import de.pocketcloud.common.util.FileUtils;
 import de.pocketcloud.shared.component.software.*;
@@ -151,7 +152,7 @@ public final class ServerSoftwareManager implements IWriteSoftwareProvider, Load
 
     @Override
     public void preload() {
-        try (DirectoryStream<Path> stream = Files.newDirectoryStream(Path.of("storage/software/"), "*.json")) {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(PocketCloudPaths.storage().software().asPath(), "*.json")) {
             for (Path file : stream) {
                 if (Files.isRegularFile(file)) {
                     ServerSoftware software = null;

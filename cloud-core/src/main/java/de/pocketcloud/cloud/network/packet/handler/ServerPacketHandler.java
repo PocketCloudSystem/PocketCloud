@@ -27,11 +27,9 @@ import de.pocketcloud.shared.event.server.ServerVerificationDeniedEvent;
 import de.pocketcloud.shared.event.server.ServerVerifiedEvent;
 import de.pocketcloud.shared.network.packet.type.ActionFailureReason;
 import de.pocketcloud.shared.network.packet.type.NotificationType;
-import lombok.SneakyThrows;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -40,7 +38,20 @@ public final class ServerPacketHandler implements PacketListener {
     @PacketHandler({ServerHandshakeRequestPacket.class})
     public void handle(ServerHandshakeRequestPacket packet, ServerClient sender) {
         var server = (CloudServer) PocketCloud.instance().servers().get(packet.getServerName()).orElse(null);
-        if (server == null) return;
+        if (server == null || server.remote()) {
+            // Unknown here (e.g. a reconnecting server that is not adopted yet): answer at once, the bridge retries.
+            packet.sendResponse(new ServerHandshakeResponsePacket(VerificationStatus.DENIED), sender);
+            return;
+        }
+        String uuid = packet.getServerUuid();
+        if (uuid != null && !uuid.isEmpty() && !uuid.equalsIgnoreCase(server.uuid().toString())) {
+            // A stale process of an older server with the same name (e.g. an orphan that is being killed while its
+            // replacement starts): it must not take over the new server's slot. The real server is not touched.
+            CloudLogger.get().warn("Denied server handshake request from §b{} §8(§b{}§8)§r: it is an old process of that server.", packet.getServerName(), sender.address());
+            CloudLogger.get().debug("Handshake uuid {} does not match the expected server {}", uuid, server.uuid());
+            packet.sendResponse(new ServerHandshakeResponsePacket(VerificationStatus.DENIED), sender);
+            return;
+        }
         PocketCloud.instance().servers().handleHandshakeReceived(server.name());
         if (PocketCloud.instance().clients().getServer(sender).isEmpty() &&
                 !PocketCloud.instance().clients().isRegistered(server)) {
@@ -60,6 +71,7 @@ public final class ServerPacketHandler implements PacketListener {
             server.data().maxPlayers(packet.getMaxPlayers());
             server.data().processId(packet.getProcessId());
             server.verifiedTime(Instant.now());
+            server.lastKeepAlive(Instant.now());
             server.verificationStatus(VerificationStatus.VERIFIED);
             server.addToProxies();
             server.sync();
@@ -99,14 +111,15 @@ public final class ServerPacketHandler implements PacketListener {
                 .failure(_ -> packet.sendResponse(ServerSaveResponsePacket.create(ActionFailureReason.REQUEST_TIMEOUT), sender));
     }
 
-    @SneakyThrows
     @PacketHandler({ServerStartRequestPacket.class})
     public void handle(ServerStartRequestPacket packet, ServerClient sender) {
         var tmpl = PocketCloud.instance().templates().get(packet.getTemplateName()).orElse(null);
         if (tmpl != null) {
             if (PocketCloud.instance().servers().query(ServerSearchQuery.create().ofTemplate(tmpl)).size() < tmpl.settings().maxServerCount()) {
-                Collection<String> servers = PocketCloud.instance().servers().start(tmpl, packet.getCount()).get();
-                packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.NONE, servers), sender);
+                // not get(): on a follower start() waits for the head, which would block the tick thread
+                PocketCloud.instance().servers().start(tmpl, packet.getCount())
+                        .thenSuccess(servers -> packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.NONE, servers), sender))
+                        .failure(_ -> packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.REQUEST_TIMEOUT, List.of()), sender));
             } else {
                 packet.sendResponse(ServerStartResponsePacket.create(ActionFailureReason.MAX_SERVERS_REACHED, List.of()), sender);
             }

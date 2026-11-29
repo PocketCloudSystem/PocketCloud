@@ -1,9 +1,7 @@
 package de.pocketcloud.cloud.config;
 
 import de.pocketcloud.api.config.ICloudConfig;
-import de.pocketcloud.cloud.config.sub.HttpServerConfiguration;
-import de.pocketcloud.cloud.config.sub.MySqlConfiguration;
-import de.pocketcloud.cloud.config.sub.NetworkConfiguration;
+import de.pocketcloud.cloud.config.sub.*;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import eu.okaeri.configs.OkaeriConfig;
 import eu.okaeri.configs.annotation.Comment;
@@ -40,14 +38,29 @@ public final class MainConfig extends OkaeriConfig implements ICloudConfig {
     @Comment({"Whether the cloud should check your server properties/config for updates on startup."})
     private boolean checkProperties = true;
 
+    @Comment({"Custom locations of storage folders. Relative paths start in the cloud folder, absolute paths can point anywhere.", "Changes need a restart."})
+    private PathsConfiguration paths = new PathsConfiguration();
+
+    @Exclude // own file, see PocketCloud#loadConfigs
+    private BackupConfiguration backups = new BackupConfiguration();
+
+    @Comment({"bStats.org usage statistics."})
+    private BStatsConfiguration bStats = new BStatsConfiguration();
+
     @Comment({"The network configuration for the cloud."})
     private NetworkConfiguration network = new NetworkConfiguration();
 
-    @Comment({"The HTTP service configuration for the cloud."})
+    @Exclude // own file, see PocketCloud#loadConfigs
     private HttpServerConfiguration httpServer = new HttpServerConfiguration();
 
-    @Comment({"The MySQL configuration for the cloud. Only used if provider is set to 'mysql'"})
+    @Exclude // own file, see PocketCloud#loadConfigs
     private MySqlConfiguration mysqlSettings = new MySqlConfiguration();
+
+    @Exclude // own file, see PocketCloud#loadConfigs
+    private RedisConfiguration redis = new RedisConfiguration();
+
+    @Exclude // own file, see PocketCloud#loadConfigs
+    private ClusterConfiguration cluster = new ClusterConfiguration();
 
     @Override
     public void validate() {
@@ -56,8 +69,8 @@ public final class MainConfig extends OkaeriConfig implements ICloudConfig {
             CloudLogger.get().warn("Invalid provider given in config, reset to default... §8(§bjson§8)");
         }
 
+        paths.validate();
         network.validate();
-        httpServer.validate();
-        mysqlSettings.validate();
+        bStats.validate();
     }
 }

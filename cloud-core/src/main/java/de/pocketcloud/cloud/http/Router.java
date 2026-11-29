@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.http;
 
+import de.pocketcloud.cloud.cluster.bridge.ClusterHttpForwarder;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.http.annotation.*;
 import de.pocketcloud.cloud.http.api.IRouter;
@@ -9,9 +10,16 @@ import de.pocketcloud.cloud.http.handler.RouteHandler;
 import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.route.HealthRoute;
+import de.pocketcloud.cloud.http.panel.PanelFiles;
+import de.pocketcloud.cloud.http.route.v1.backup.BackupRoutes;
+import de.pocketcloud.cloud.http.route.v1.file.FileRoutes;
+import de.pocketcloud.cloud.http.route.v1.schedule.ScheduleRoutes;
+import de.pocketcloud.cloud.http.panel.PanelRoutes;
+import de.pocketcloud.cloud.http.route.MetricsRoute;
 import de.pocketcloud.cloud.http.route.v1.GeneralRoutes;
 import de.pocketcloud.cloud.http.route.v1.group.GroupRoutes;
 import de.pocketcloud.cloud.http.route.v1.maintenance.MaintenanceRoutes;
+import de.pocketcloud.cloud.http.route.v1.node.NodeRoutes;
 import de.pocketcloud.cloud.http.route.v1.notification.NotificationRoutes;
 import de.pocketcloud.cloud.http.route.v1.player.PlayerRoutes;
 import de.pocketcloud.cloud.http.route.v1.plugin.PluginRoutes;
@@ -61,14 +69,20 @@ public final class Router implements IRouter {
         this.routePrefix = normalizePrefix(routePrefix);
 
         registerCloudController(new HealthRoute());
+        registerCloudController(new MetricsRoute());
+        registerCloudController(new PanelRoutes());
         registerCloudController(new GeneralRoutes());
         registerCloudController(new GroupRoutes());
         registerCloudController(new MaintenanceRoutes());
+        registerCloudController(new NodeRoutes());
         registerCloudController(new NotificationRoutes());
         registerCloudController(new PlayerRoutes());
         registerCloudController(new PluginRoutes());
         registerCloudController(new ServerRoutes());
         registerCloudController(new TemplateRoutes());
+        registerCloudController(new BackupRoutes());
+        registerCloudController(new ScheduleRoutes());
+        registerCloudController(new FileRoutes());
     }
 
     /**
@@ -192,11 +206,13 @@ public final class Router implements IRouter {
 
             @Override
             public void handle(HttpRequest req, HttpResponse res) {
-                if (!auth.authenticated(req)) {
+                // Requests forwarded by another node were authenticated there (cluster connections use mTLS).
+                if (!req.clusterForwarded() && !auth.authenticated(req)) {
                     onFail.handle(req, res);
                     return;
                 }
 
+                if (ClusterHttpForwarder.tryForward(req, res)) return;
                 handler.handle(req, res);
             }
         };
@@ -239,7 +255,12 @@ public final class Router implements IRouter {
             }
         }
 
+        if (method.equals("GET") && PanelFiles.serve(routePrefix, path, res)) return;
         res.status(404).text("404 Not Found");
+    }
+
+    public String routePrefix() {
+        return routePrefix;
     }
 
     private void applyVersionHeaders(HttpResponse res, int version) {

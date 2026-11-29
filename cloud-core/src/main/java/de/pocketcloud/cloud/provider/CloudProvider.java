@@ -3,6 +3,7 @@ package de.pocketcloud.cloud.provider;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.cluster.data.ClusterDataProvider;
 import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.cloud.template.group.ServerGroup;
 import de.pocketcloud.common.concurrent.Promise;
@@ -57,10 +58,38 @@ public abstract class CloudProvider {
 
     public static void select() {
         String provider = PocketCloud.instance().config().provider();
-        current = switch (provider.toLowerCase()) {
+        CloudProvider persistent = switch (provider.toLowerCase()) {
             case "mysql" -> new CloudMySqlProvider();
             default -> new CloudJsonProvider();
         };
+
+        CloudProvider cached = PocketCloud.instance().cluster().redisConnection()
+                .<CloudProvider>map(redis -> new CloudRedisProvider(persistent, redis))
+                .orElse(persistent);
+        // Outermost: sends writes of non-head nodes to the head and tells all nodes about the head's writes.
+        current = new ClusterDataProvider(cached);
+    }
+
+    /** The provider this one wraps, or null for a persistent provider (JSON, MySQL). */
+    public CloudProvider wrapped() {
+        return null;
+    }
+
+    /** The persistent provider (JSON or MySQL) below the cluster and Redis layers. */
+    public static CloudProvider persistent() {
+        CloudProvider provider = current();
+        while (provider.wrapped() != null) provider = provider.wrapped();
+        return provider;
+    }
+
+    /** The Redis cache layer, if Redis is enabled. */
+    public static Optional<CloudRedisProvider> redis() {
+        CloudProvider provider = current();
+        while (provider != null) {
+            if (provider instanceof CloudRedisProvider redis) return Optional.of(redis);
+            provider = provider.wrapped();
+        }
+        return Optional.empty();
     }
 
     public static CloudProvider current() {

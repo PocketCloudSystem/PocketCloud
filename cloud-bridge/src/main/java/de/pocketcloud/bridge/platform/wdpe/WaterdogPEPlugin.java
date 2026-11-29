@@ -13,6 +13,7 @@ import de.pocketcloud.bridge.platform.wdpe.listener.PlayerListener;
 import de.pocketcloud.common.config.Config;
 import de.pocketcloud.common.config.exception.UnsupportedFileExtensionException;
 import de.pocketcloud.common.config.type.EnvironmentConfigType;
+import de.pocketcloud.network.packet.impl.PlayerSwitchServerPacket;
 import dev.waterdog.waterdogpe.ProxyServer;
 import dev.waterdog.waterdogpe.event.defaults.InitialServerDeterminedEvent;
 import dev.waterdog.waterdogpe.event.defaults.PlayerDisconnectedEvent;
@@ -107,5 +108,13 @@ public final class WaterdogPEPlugin extends Plugin implements IPlatformPlugin {
     @Override
     public int maxPlayers() {
         return getProxy().getConfiguration().getMaxPlayerCount();
+    }
+
+    @Override
+    public void resendPlayers() {
+        for (ProxiedPlayer player : getProxy().getPlayers().values()) {
+            PlayerListener.connectPacket(player).sendPacket();
+            if (player.getServerInfo() != null) PlayerSwitchServerPacket.create(player.getName(), player.getServerInfo().getServerName()).sendPacket();
+        }
     }
 }

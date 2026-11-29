@@ -1,7 +1,10 @@
 package de.pocketcloud.bridge.platform.pnx.adapter;
 
+import de.pocketcloud.api.CloudAPI;
+import de.pocketcloud.api.component.player.ICloudPlayer;
 import de.pocketcloud.api.component.server.ICloudServer;
 import de.pocketcloud.bridge.adapter.NativePlayerAdapter;
+import de.pocketcloud.network.packet.impl.PlayerTransferPacket;
 import org.cloudburstmc.protocol.bedrock.packet.TransferPacket;
 import org.powernukkitx.Player;
 import org.powernukkitx.Server;
@@ -48,8 +51,20 @@ public final class PowerNukkitXPlayerAdapter implements NativePlayerAdapter<Play
 
     @Override
     public void transfer(Player player, ICloudServer server) {
+        // Behind a cloud proxy: let the proxy switch the server internally (works for servers on every node and
+        // does not depend on WaterdogPE's prefer_fast_transfer or on the client resolving a server name).
+        // Only the proxy name counts: the proxy itself may be missing from this server's cache (other node, not synced yet).
+        // A player this server does not know yet is also sent the cloud way, the cloud knows its proxy.
+        Optional<ICloudPlayer> known = CloudAPI.instance().players().get(player.getName());
+        if (known.isEmpty() || known.get().currentProxyName() != null) {
+            PlayerTransferPacket.create(player.getName(), server.name()).sendPacket();
+            return;
+        }
+        Server.getInstance().getLogger().debug("[CloudBridge] " + player.getName() + " has no cloud proxy, transferring directly to " + server.name());
+
+        // Joined directly (no cloud proxy): a real client transfer to the server's public address.
         TransferPacket packet = new TransferPacket();
-        packet.setServerAddress(server.name());
+        packet.setServerAddress(server.data().address());
         packet.setServerPort(server.data().port());
         packet.setReloadWorld(true);
         packet.setGatheringsConfiguration(null);

@@ -109,4 +109,9 @@ public final class PowerNukkitXPlugin extends PluginBase implements IPlatformPlu
     public int maxPlayers() {
         return getServer().getMaxPlayers();
     }
+
+    @Override
+    public void resendPlayers() {
+        for (Player player : getServer().getOnlinePlayers().values()) PlayerListener.connectPacket(player).sendPacket();
+    }
 }

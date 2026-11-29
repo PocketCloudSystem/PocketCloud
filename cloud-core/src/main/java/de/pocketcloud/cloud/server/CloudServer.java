@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.server;
 
+import com.google.gson.reflect.TypeToken;
 import de.pocketcloud.api.CloudAPI;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.player.ICloudPlayer;
@@ -14,6 +15,13 @@ import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cache.NotificationListCache;
 import de.pocketcloud.cloud.cache.WhitelistCache;
+import de.pocketcloud.cloud.cluster.ClusterNodeProvider;
+import de.pocketcloud.cloud.cluster.NodeHandle;
+import de.pocketcloud.cloud.cluster.ServerAddresses;
+import de.pocketcloud.cloud.cluster.bridge.BridgeClusterModule;
+import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
+import de.pocketcloud.cloud.cluster.state.ClusterStateStore;
+import de.pocketcloud.cloud.cluster.state.StateKeys;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.console.log.def.PrefixedLogger;
 import de.pocketcloud.cloud.event.impl.server.ServerPrepareEvent;
@@ -21,11 +29,11 @@ import de.pocketcloud.cloud.event.impl.server.ServerSaveEvent;
 import de.pocketcloud.cloud.event.impl.server.ServerSendCommandEvent;
 import de.pocketcloud.cloud.event.impl.server.ServerStopEvent;
 import de.pocketcloud.cloud.network.client.ServerClient;
-import de.pocketcloud.cloud.server.config.IServerProperties;
-import de.pocketcloud.cloud.server.util.*;
+import de.pocketcloud.cloud.server.util.CloudServerStorage;
+import de.pocketcloud.cloud.server.util.LatestPacketInfo;
+import de.pocketcloud.cloud.server.util.ServerCommandExecutionRequest;
+import de.pocketcloud.cloud.server.util.ServerLogStream;
 import de.pocketcloud.cloud.template.Template;
-import de.pocketcloud.cloud.template.group.ServerGroup;
-import de.pocketcloud.cloud.template.util.TemplateTypeHelper;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.cache.LocalCache;
 import de.pocketcloud.common.concurrent.Promise;
@@ -38,7 +46,6 @@ import de.pocketcloud.common.serialization.annotation.MapCreator;
 import de.pocketcloud.common.serialization.annotation.MapKey;
 import de.pocketcloud.common.util.ArrayUtils;
 import de.pocketcloud.common.util.FileUtils;
-import de.pocketcloud.common.util.ProcessUtils;
 import de.pocketcloud.common.util.StringUtils;
 import de.pocketcloud.network.packet.impl.DisconnectPacket;
 import de.pocketcloud.network.packet.impl.ProxyRegisterServerPacket;
@@ -48,7 +55,6 @@ import de.pocketcloud.network.packet.impl.request.client.CommandExecuteRequestPa
 import de.pocketcloud.network.packet.impl.response.client.CommandExecuteResponsePacket;
 import de.pocketcloud.shared.component.BaseCloudServer;
 import de.pocketcloud.shared.component.data.CloudServerData;
-import de.pocketcloud.shared.component.software.ServerSoftware;
 import de.pocketcloud.shared.component.storage.BaseCloudServerStorage;
 import de.pocketcloud.shared.event.server.ServerChangedStatusEvent;
 import de.pocketcloud.shared.event.server.ServerStartingEvent;
@@ -65,9 +71,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.BasicFileAttributes;
-import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -75,7 +78,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
 
-import static de.pocketcloud.common.util.FileUtils.IO_EXECUTOR;
 
 @Slf4j
 @Getter
@@ -107,6 +109,12 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     @Setter
     private transient long queuedAt = 0;
 
+    /**
+     * The node that runs this server. {@code null} means this node (servers created here).
+     */
+    @Setter
+    private transient volatile String nodeName = null;
+
     @MapCreator
     public CloudServer(
             @MapKey(name = "id") int id,
@@ -129,16 +137,76 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     @Override
     public void syncOut() {
         SyncPacket.create(SyncType.SERVER, data -> data.writeAll(this, markedForRemoval)).broadcast();
+        if (remote()) return; // the owning node publishes the state of its servers
+
+        publishState();
+        PocketCloud.instance().cluster().broadcastServerState(this, markedForRemoval);
+    }
+
+    /**
+     * Whether this server runs on another node (then it is only a data object here).
+     */
+    public boolean remote() {
+        String node = nodeName;
+        return node != null && !node.equals(PocketCloud.instance().cluster().nodeName());
+    }
+
+    /**
+     * Also carries the node, so bridges and plugins know where the server runs ({@code ICloudServer.node()}).
+     */
+    @Override
+    public Map<String, Object> write() {
+        Map<String, Object> document = MapperUtils.toMap(this);
+        document.put("node", node().name());
+        return document;
+    }
+
+    /**
+     * Document sent to other nodes and stored in the shared state.
+     */
+    public Map<String, Object> writeForCluster() {
+        Map<String, Object> document = new HashMap<>(write());
+        document.put("node", node().name());
+        return FileUtils.GSON.fromJson(
+                FileUtils.GSON.toJson(document),
+                new TypeToken<Map<String, Object>>() {}.getType());
+    }
+
+    /**
+     * Builds the local data object for a server of another node.
+     */
+    public static CloudServer fromCluster(Map<String, Object> document) {
+        Map<String, Object> copy = new HashMap<>(document);
+        Object node = copy.remove("node");
+        CloudServer server = MapperUtils.fromMap(copy, CloudServer.class);
+        server.nodeName = node == null ? null : node.toString();
+        return server;
+    }
+
+    /**
+     * Mirrors this server into the shared cluster state (or removes it, once marked for removal).
+     */
+    public void publishState() {
+        ClusterStateStore state = PocketCloud.instance().cluster().state();
+        String nodeName = node().name();
+        if (markedForRemoval) {
+            state.remove(StateKeys.SERVERS, name());
+            state.removeFromSet(StateKeys.nodeServers(nodeName), name());
+            return;
+        }
+
+        state.put(StateKeys.SERVERS, name(), writeForCluster());
+        state.addToSet(StateKeys.nodeServers(nodeName), name());
     }
 
     @Override
     public void tick(long currentTick) {
-        if (startTime == null) return;
+        if (startTime == null || remote()) return;
         if (status.isStarting()) {
             if (!pidLookupDone && data.processId() == null && (lastPidLookupTime == 0 || (System.currentTimeMillis() - lastPidLookupTime) >= 1500) && lastPidLookupCounter < 5) {
                 lastPidLookupTime = System.currentTimeMillis();
                 lastPidLookupCounter++;
-                ServerStartMethods.current().lookupPid(this).thenSuccess(pid -> {
+                node().lookupPid(this).thenSuccess(pid -> {
                     if (pid.isPresent()) {
                         logger.debug("pid-Lookup succeeded after {} tries, set pid to {}", lastPidLookupCounter, pid.get());
                         pidLookupDone = true;
@@ -149,7 +217,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
 
             if ((startTime.toEpochMilli() + (template().settings().startupTimeout() * 1000L)) < System.currentTimeMillis()) {
                 CloudServersHandler.handleStartFailure(this, null, false);
-            } else if (pidLookupDone && ProcessHandle.of(data.processId()).isEmpty()) {
+            } else if (pidLookupDone && !node().processExists(this)) {
                 CloudServersHandler.handleStartFailure(this, null, false);
             }
         } else if (status.isOnline()) {
@@ -178,92 +246,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
 
     public Promise<Void> prepare() {
         new ServerPrepareEvent(this).call();
-        return Promise.runAsync(() -> {
-            Path logFileLocation = logFilePath();
-            if (Files.exists(logFileLocation)) {
-                Path logArchivePath = template().path().resolve("cloud_log_archive");
-                FileUtils.createDir(logArchivePath);
-
-                try {
-                    FileTime ctime = Files.readAttributes(logFileLocation, BasicFileAttributes.class).creationTime();
-                    String timestamp = DateTimeFormatter
-                            .ofPattern("yyyy-MM-dd_HH:mm:ss.SSS_z")
-                            .withZone(ZoneId.systemDefault())
-                            .format(ctime.toInstant());
-                    String archiveFileName = timestamp + "_" + logFileLocation.getFileName() + ".log";
-                    Files.copy(logFileLocation, logArchivePath.resolve(archiveFileName), StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException e) {
-                    CloudLogger.get().exception("Failed to archive log file", e);
-                }
-
-                FileUtils.unlinkFile(logFileLocation);
-            }
-
-            if (Files.exists(path()) && !template().settings().staticServers() && template().settings().deleteOnStop()) {
-                FileUtils.removeDirectory(path());
-            }
-
-            Path bridgePath = PocketCloud.instance().software().bridgeSourceFile((ServerSoftware) template().serverSoftware());
-            Path bridgeDstPath = path().resolve(template().serverSoftware().bridge().relativeServerPath());
-            if (!Files.isDirectory(bridgeDstPath.getParent())) FileUtils.createDir(bridgeDstPath.getParent());
-            if (Files.isRegularFile(bridgePath)) {
-                try {
-                    Files.copy(bridgePath, bridgeDstPath, StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException e) {
-                    CloudLogger.get().exception("Failed to copy bridge", e);
-                }
-            }
-
-            Path globalTemplatePath = TemplateTypeHelper.globalTemplatePath(template().templateType());
-            FileUtils.copyDirectory(globalTemplatePath, path(), Set.of());
-
-            Path softwareConfigPath = PocketCloud.instance().software()
-                    .configDirectoryPath((ServerSoftware) template().serverSoftware());
-            FileUtils.copyDirectory(softwareConfigPath, path(), Set.of());
-
-            boolean copyFromSources = template().settings().alwaysCopyToStaticServers() || !template().settings().staticServers();
-            if (copyFromSources) {
-                for (IServerGroup group : template().parentGroups()) {
-                    FileUtils.copyDirectory(((ServerGroup) group).path(), path(), Set.of());
-                }
-
-                FileUtils.copyDirectory(template().path(), path(), Set.of("cloud_log_archive/"));
-            }
-
-            List<IServerProperties> propertiesData = PocketCloud.instance().properties().getAll(template().serverSoftware());
-            if (propertiesData == null) {
-                throw new RuntimeException("No server configuration(s) found");
-            }
-
-            for (var properties : propertiesData) {
-                Path filePath = path().resolve(properties.getFileName());
-                Map<String, Object> replacements = properties.replacePlaceholders(this);
-                String content = FileUtils.fileGetContents(filePath);
-
-                for (Map.Entry<String, Object> entry : replacements.entrySet()) {
-                    Object value = entry.getValue();
-                    String key = entry.getKey();
-
-                    if (value instanceof Number || value instanceof Boolean) {
-                        content = content.replace("\"" + key + "\"", value.toString());
-                        content = content.replace("'" + key + "'", value.toString());
-                    }
-
-                    content = content.replace(key, value.toString());
-                }
-
-                FileUtils.filePutContents(filePath, unquotePrimitives(content));
-            }
-
-            FileUtils.unlinkFile(logFileLocation);
-        }, IO_EXECUTOR);
-    }
-
-    private static String unquotePrimitives(String content) {
-        return content.replaceAll(
-                "(?m)^(\\s*[\\w.\\-]+:\\s*)\"(-?\\d+(?:\\.\\d+)?|true|false)\"(\\s*(?:#.*)?)$",
-                "$1$2$3"
-        );
+        return node().prepare(this);
     }
 
     private void createCloudEnvironmentConfig() {
@@ -275,6 +258,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
                     "server-uuid", uuid.toString(),
                     "cloud-language", PocketCloud.instance().config().language(),
                     "server-timeout", template().settings().startupTimeout(),
+                    "network-reconnect-timeout", ServerRecovery.reconnectTimeoutSeconds(),
                     "cloud-path", System.getProperty("user.dir"),
                     "network-address", PocketCloud.instance().config().network().address(),
                     "network-port", PocketCloud.instance().config().network().port(),
@@ -299,17 +283,27 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     }
 
     public void boot() {
-        ServerStartMethods.current().start(new CloudServer[]{this})
-                .thenSuccess(m -> CloudServersHandler.handleStartSuccess(this, m.get(name())))
+        node().boot(this)
+                .thenSuccess(pid -> CloudServersHandler.handleStartSuccess(this, pid.orElse(null)))
                 .failure(t -> CloudServersHandler.handleStartFailure(this, t, true));
     }
 
     public void stop(boolean force) {
+        if (remote()) {
+            PocketCloud.instance().cluster().forwardStop(nodeName, name(), force);
+            return;
+        }
+
         new ServerStopEvent(this, force).call();
         PocketCloud.instance().notifications().sendNotification(NotificationType.SERVER_STOPPING, Map.of("server", name()), Map.of());
         stopTime = Instant.now();
 
-        if (force) {
+        if (!force && status() == ServerStatus.PENDING) {
+            // not booted yet: there is no process to ask, so drop it before the start queue boots it
+            CloudLogger.get().info("§cStopped §b{} §rbefore it was started.", name());
+            status(ServerStatus.OFFLINE);
+            remove();
+        } else if (force) {
             CloudLogger.get().info("§cStopped §b{} §rforcefully.", name());
             status(ServerStatus.OFFLINE);
             kill();
@@ -328,24 +322,15 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
 
     public void saveLogFiles() {
         Path logFileLocation = logFilePath();
-        Path logArchivePath = template().path().resolve("cloud_log_archive");
-        if (Files.exists(logFileLocation)) {
-            if (!Files.isDirectory(logArchivePath)) {
-                try {
-                    Files.createDirectory(logArchivePath);
-                } catch (IOException e) {
-                    CloudLogger.get().exception("Failed to create log archive directory", e);
-                }
-            }
+        if (!Files.exists(logFileLocation)) return;
 
-            String formatted = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH:mm:ss.SSS_z")
-                    .format(startTime.atZone(ZoneId.systemDefault()));
-
-            try {
-                Files.copy(logFileLocation, logArchivePath.resolve(formatted + "_" + logFileLocation.getFileName().toString() + ".log"));
-            } catch (IOException e) {
-                CloudLogger.get().exception("Failed to copy log file", e);
-            }
+        String formatted = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH:mm:ss.SSS_z")
+                .format(startTime.atZone(ZoneId.systemDefault()));
+        try {
+            PocketCloud.instance().cluster().templateStorage()
+                    .archiveLog(templateName(), formatted + "_" + logFileLocation.getFileName().toString() + ".log", logFileLocation);
+        } catch (IOException e) {
+            CloudLogger.get().exception("Failed to copy log file", e);
         }
     }
 
@@ -353,23 +338,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
         if (new ServerSaveEvent(this).call().isCancelled())
             return Promise.rejected(new RuntimeException("Event cancelled"));
 
-        return Promise.supplyAsync(() -> {
-            for (String file : template().serverSoftware().config().savableFiles()) {
-                Path filePath = path().resolve(file);
-                Path dstPath = template().path().resolve(file);
-                if (Files.isRegularFile(filePath)) {
-                    try {
-                        Files.copy(filePath, dstPath, StandardCopyOption.REPLACE_EXISTING);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
-                    }
-                } else if (Files.isDirectory(filePath)) {
-                    FileUtils.copyDirectory(filePath, dstPath, Set.of());
-                }
-            }
-
-            return null;
-        }, IO_EXECUTOR);
+        return node().saveFiles(this);
     }
 
     public void deleteTmpDir() {
@@ -427,11 +396,16 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     }
 
     public void kill() {
-        Long pid = data.processId();
-        if (pid != null) ProcessUtils.kill(pid, true);
+        node().kill(this);
     }
 
     public Promise<ServerCommandExecutionResult> dispatch(String commandLine) {
+        if (remote()) {
+            return BridgeClusterModule.get()
+                    .map(module -> module.dispatch(this, commandLine))
+                    .orElseGet(() -> Promise.rejected(new IllegalStateException("Node " + nodeName + " is not reachable")));
+        }
+
         Optional<ServerClient> client = client();
         if (client.isEmpty()) return Promise.rejected(new IllegalStateException("Not verified yet"));
         if (new ServerSendCommandEvent(this, commandLine).call().isCancelled())
@@ -478,7 +452,8 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
                 SyncPacket.create(SyncType.TEMPLATES, pData -> pData.write(PocketCloud.instance().templates().getAll().stream().map(ITemplate::write).toList())),
                 SyncPacket.create(SyncType.PLAYERS, pData -> pData.write(PocketCloud.instance().players().getAll().stream().map(ICloudPlayer::write).toList())),
                 SyncPacket.create(SyncType.SERVER_GROUPS, pData -> pData.write(PocketCloud.instance().serverGroups().getAll().stream().map(IServerGroup::write).toList())),
-                SyncPacket.create(SyncType.SOFTWARES, pData -> pData.write(PocketCloud.instance().softwares().getAll().stream().map(IServerSoftware::write).toList()))
+                SyncPacket.create(SyncType.SOFTWARES, pData -> pData.write(PocketCloud.instance().softwares().getAll().stream().map(IServerSoftware::write).toList())),
+                new ClusterNodeProvider(PocketCloud.instance().cluster()).buildSyncPacket()
         ));
 
         if (template().templateType().isProxy()) {
@@ -495,6 +470,12 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     }
 
     public CompletableFuture<Void> sendPacket(ClientboundPacket packet) {
+        if (remote()) {
+            // The bridge of this server is connected to its own node: relay the packet there.
+            return BridgeClusterModule.get()
+                    .map(module -> module.relay(this, packet))
+                    .orElseGet(() -> CompletableFuture.failedFuture(new IllegalStateException("Node " + nodeName + " is not reachable")));
+        }
         if (client().isEmpty()) return CompletableFuture.failedFuture(new RuntimeException("Client is empty"));
         return client().get().sendPacket(packet);
     }
@@ -518,16 +499,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     }
 
     public List<String> retrieveLogs() {
-        Path logFilePath = logFilePath();
-        if (Files.exists(logFilePath)) {
-            try {
-                return Files.readAllLines(logFilePath);
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        return null;
+        return node().readLogs(this).orElse(null);
     }
 
     public ServerLogStream openLogStream() {
@@ -535,9 +507,14 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     }
 
     public boolean isAlive() {
-        if (data.processId() == null) return false;
-        Optional<ProcessHandle> proc = ProcessHandle.of(data.processId());
-        return proc.isPresent() && proc.get().isAlive();
+        return node().isProcessAlive(this);
+    }
+
+    /**
+     * The node this server runs on.
+     */
+    public NodeHandle node() {
+        return PocketCloud.instance().cluster().nodeOf(this);
     }
 
     @Override
@@ -554,6 +531,14 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
         if (template().settings().staticServers())
             return PocketCloudPaths.storage().staticServers().with(name()).asPath();
         return PocketCloudPaths.tmp().with(name() + "_" + uuid.toString()).asPath();
+    }
+
+    /**
+     * The address the server process binds to. Not to be confused with {@code data().address()},
+     * which is the public address other servers and proxies use to reach this server.
+     */
+    public String bindAddress() {
+        return ServerAddresses.bindAddress(template().templateType());
     }
 
     public Path logFilePath() {

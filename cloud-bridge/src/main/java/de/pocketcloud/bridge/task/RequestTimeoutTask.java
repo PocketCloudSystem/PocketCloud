@@ -10,7 +10,9 @@ public final class RequestTimeoutTask implements Runnable {
     @Override
     public void run() {
         for (RequestPacket packet : CloudBridge.instance().requests().getAll().values()) {
-            if ((packet.getSentTimestamp() + timeout) <= System.currentTimeMillis()) {
+            // a request that asked for its own timeout (e.g. the 5 s reconnect handshake) gets it; others keep the long default
+            int limit = packet.getTimeoutMs() != RequestPacket.DEFAULT_TIMEOUT_MS ? packet.getTimeoutMs() : timeout;
+            if ((packet.getSentTimestamp() + limit) <= System.currentTimeMillis()) {
                 CloudBridge.instance().requests().reject(packet);
             }
         }

@@ -4,6 +4,7 @@ import de.pocketcloud.cloud.plugin.CloudPlugin;
 import de.pocketcloud.cloud.plugin.CloudPluginClassLoader;
 import de.pocketcloud.cloud.plugin.CloudPluginDescription;
 import de.pocketcloud.cloud.plugin.exception.PluginLoadFailedException;
+import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.util.FileUtils;
 
 import java.io.File;
@@ -12,7 +13,6 @@ import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Map;
 import java.util.Objects;
 import java.util.jar.JarEntry;
@@ -59,7 +59,7 @@ public final class JarCloudPluginLoader {
                 if (!CloudPlugin.class.isAssignableFrom(mainClass))
                     throw new PluginLoadFailedException("Main class does not extend CloudPlugin");
 
-                Path dataFolder = Paths.get("storage/plugins/", description.name());
+                Path dataFolder = PocketCloudPaths.storage().plugins().with(description.name()).asPath();
                 if (!Files.exists(dataFolder))
                     Files.createDirectories(dataFolder);
 

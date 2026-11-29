@@ -7,10 +7,16 @@ import de.pocketcloud.api.config.IEnvironmentConfig;
 import de.pocketcloud.api.logging.CloudLogLevel;
 import de.pocketcloud.api.logging.ILogger;
 import de.pocketcloud.api.service.ServiceRegistry;
+import de.pocketcloud.cloud.backup.BackupService;
+import de.pocketcloud.cloud.cluster.ClusterManager;
+import de.pocketcloud.cloud.cluster.NodeConfig;
+import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
 import de.pocketcloud.cloud.config.CloudEnvironmentConfig;
+import de.pocketcloud.cloud.config.ConfigMigration;
 import de.pocketcloud.cloud.config.LogSettingsConfig;
 import de.pocketcloud.cloud.config.MainConfig;
 import de.pocketcloud.cloud.config.ServerSettingsConfig;
+import de.pocketcloud.cloud.config.sub.*;
 import de.pocketcloud.cloud.console.CloudConsole;
 import de.pocketcloud.cloud.console.CloudShutdownHook;
 import de.pocketcloud.cloud.console.command.CommandManager;
@@ -32,6 +38,7 @@ import de.pocketcloud.cloud.player.CloudPlayerManager;
 import de.pocketcloud.cloud.player.executor.CloudPlayerExecutor;
 import de.pocketcloud.cloud.plugin.CloudPluginManager;
 import de.pocketcloud.cloud.provider.CloudProvider;
+import de.pocketcloud.cloud.scheduler.CommandScheduler;
 import de.pocketcloud.cloud.server.CloudServer;
 import de.pocketcloud.cloud.server.CloudServerManager;
 import de.pocketcloud.cloud.server.config.ServerPropertiesGenerator;
@@ -43,7 +50,9 @@ import de.pocketcloud.cloud.template.TemplateManager;
 import de.pocketcloud.cloud.template.group.ServerGroupManager;
 import de.pocketcloud.cloud.tick.Ticker;
 import de.pocketcloud.cloud.update.UpdateChecker;
+import de.pocketcloud.cloud.util.CloudMetrics;
 import de.pocketcloud.cloud.util.PerformanceStats;
+import de.pocketcloud.cloud.util.PlayerHistory;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.cloud.util.VersionInfo;
 import de.pocketcloud.cloud.util.benchmark.Benchmark;
@@ -72,6 +81,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Getter
 @Accessors(fluent = true)
 public final class PocketCloud implements CloudAPI {
+
+    /** Sections of config.yml that live in their own file: key in an old config.yml → file in storage/configs. */
+    private static final Map<String, String> SPLIT_CONFIGS = Map.of("backups", "backups.yml", "httpServer", "http.yml",
+            "mysqlSettings", "mysql.yml", "redis", "redis.yml", "cluster", "cluster.yml");
+
 
     @Getter
     private static PocketCloud instance = null;
@@ -109,7 +123,7 @@ public final class PocketCloud implements CloudAPI {
         }
 
         System.out.println("Cleaning tmp/ folder...");
-        FileUtils.removeDirectory(PocketCloudPaths.tmp().asPath());
+        ServerRecovery.cleanTmpFolder();
 
         System.out.println("Checking for previous used versions...");
 
@@ -184,9 +198,12 @@ public final class PocketCloud implements CloudAPI {
         Benchmark.startTiming("cloud_start");
 
         services.register(Loader.class, new Loader());
-        services.register(MainConfig.class, loadYmlConfig(MainConfig.class, PocketCloudPaths.storage().configs().with("config.yml").asPath()));
+        services.register(MainConfig.class, loadConfigs());
+        PocketCloudPaths.configure(config().paths().software(), config().paths().inGame(), config().paths().libraries(), config().paths().plugins());
+        FileUtils.createDirs(PocketCloudPaths.configurableDirectories().toArray(Path[]::new));
         services.register(LogSettingsConfig.class, loadYmlConfig(LogSettingsConfig.class, PocketCloudPaths.storage().configs().with("log_settings.yml").asPath()));
         services.register(ServerSettingsConfig.class, loadYmlConfig(ServerSettingsConfig.class, PocketCloudPaths.storage().configs().with("server_settings.yml").asPath()));
+        services.register(NodeConfig.class, loadYmlConfig(NodeConfig.class, PocketCloudPaths.storage().configs().with("node.yml").asPath()));
         services.register(CloudEnvironmentConfig.class, new CloudEnvironmentConfig());
         services.register(NotificationService.class, new NotificationService());
 
@@ -210,6 +227,7 @@ public final class PocketCloud implements CloudAPI {
         services.register(ServerPropertiesGenerator.class, new ServerPropertiesGenerator());
         services.register(TemplateManager.class, new TemplateManager());
         services.register(ServerGroupManager.class, new ServerGroupManager());
+        services.register(ClusterManager.class, new ClusterManager());
         services.register(CloudServerManager.class, new CloudServerManager());
         services.register(CloudPlayerExecutor.class, new CloudPlayerExecutor());
         services.register(CloudPlayerManager.class, new CloudPlayerManager());
@@ -266,11 +284,13 @@ public final class PocketCloud implements CloudAPI {
                     .failure(ex -> appendStartNotification("§cFailed to check for updates: §e{}", CloudLogLevel.ERROR, ex.getMessage()));
         }
 
+        cluster().init();
         CloudProvider.select();
 
         clearAndFlushStartNotifications();
 
         loader().loadAll();
+        cluster().recovery().ready();
 
         if (softwares().getAll().isEmpty()) {
             CloudLogger.get().warn("No software found, therefore no server can be started.");
@@ -285,6 +305,9 @@ public final class PocketCloud implements CloudAPI {
         CloudLogger.get().info("§bCloud §rhas been §astarted§r. §8(§rTook §b{}s§8)", NumberUtils.formatNumber(result.duration() / 1000, 3));
         startTime = Instant.now();
         new CloudReadyEvent(startTime).call();
+        BackupService.startSchedule();
+        CommandScheduler.start();
+        CloudMetrics.start();
 
         ticker().tick();
     }
@@ -298,6 +321,24 @@ public final class PocketCloud implements CloudAPI {
             Object[] args = (Object[]) map.get("args");
             CloudLogger.get().log(level, message, args);
         }
+    }
+
+    /** config.yml plus the sections that have their own file (moved out of an older config.yml on the first start). */
+    private MainConfig loadConfigs() {
+        Path configs = PocketCloudPaths.storage().configs().asPath();
+        Path main = configs.resolve("config.yml");
+        List<String> moved = ConfigMigration.splitSections(main, SPLIT_CONFIGS);
+        MainConfig config = loadYmlConfig(MainConfig.class, main);
+        config.backups(loadYmlConfig(BackupConfiguration.class, configs.resolve(SPLIT_CONFIGS.get("backups"))));
+        config.httpServer(loadYmlConfig(HttpServerConfiguration.class, configs.resolve(SPLIT_CONFIGS.get("httpServer"))));
+        config.mysqlSettings(loadYmlConfig(MySqlConfiguration.class, configs.resolve(SPLIT_CONFIGS.get("mysqlSettings"))));
+        config.redis(loadYmlConfig(RedisConfiguration.class, configs.resolve(SPLIT_CONFIGS.get("redis"))));
+        config.cluster(loadYmlConfig(ClusterConfiguration.class, configs.resolve(SPLIT_CONFIGS.get("cluster"))));
+        if (!moved.isEmpty()) {
+            config.save(); // drops the moved sections from config.yml
+            appendStartNotification("Moved sections of config.yml into their own files§8: §b{}", CloudLogLevel.INFO, String.join("§8, §b", moved));
+        }
+        return config;
     }
 
     private <T extends OkaeriConfig> T loadYmlConfig(Class<T> clazz, Path filePath) {
@@ -352,6 +393,7 @@ public final class PocketCloud implements CloudAPI {
         try {
             boolean httpServerBeforeReload = config().httpServer().enabled();
             reloadYmlConfig(config());
+            for (OkaeriConfig split : List.of(config().backups(), config().httpServer(), config().mysqlSettings(), config().redis(), config().cluster())) reloadYmlConfig(split);
             reloadYmlConfig(logSettingsConfig());
             reloadYmlConfig(serverSettingsConfig());
             loader().reload();
@@ -399,6 +441,11 @@ public final class PocketCloud implements CloudAPI {
         network().close();
         httpServer().close();
         loader().unloadAll();
+        BackupService.stopSchedule();
+        CommandScheduler.stop();
+        CloudMetrics.stop();
+        PlayerHistory.save();
+        cluster().close();
 
         if (config().writeTimingsOnShutdown()) {
             Path path = PocketCloudPaths.storage().timings().with("latest_timings.txt").asPath();
@@ -437,6 +484,10 @@ public final class PocketCloud implements CloudAPI {
 
     public ServerSettingsConfig serverSettingsConfig() {
         return services.get(ServerSettingsConfig.class);
+    }
+
+    public NodeConfig nodeConfig() {
+        return services.get(NodeConfig.class);
     }
 
     public NotificationService notifications() {
@@ -502,6 +553,10 @@ public final class PocketCloud implements CloudAPI {
     @Override
     public CloudPlayerExecutor playerExecutor() {
         return services.get(CloudPlayerExecutor.class);
+    }
+
+    public ClusterManager cluster() {
+        return services.get(ClusterManager.class);
     }
 
     @Override

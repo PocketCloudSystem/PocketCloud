@@ -1,0 +1,17 @@
+{
+  "name": "pocketcloud-panel",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "lucide-preact": "1.83.0",
+    "preact": "^10.25.4"
+  },
+  "devDependencies": {
+    "vite": "^6.0.7"
+  }
+}

@@ -2,44 +2,50 @@ package de.pocketcloud.cloud.server.util;
 
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.template.TemplateType;
+import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.cluster.state.ClusterStateStore;
+import de.pocketcloud.cloud.cluster.state.StateKeys;
+import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.template.util.TemplateTypeHelper;
 import de.pocketcloud.common.util.NetUtils;
 
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class ServerUtils {
 
     private static final Object LOCK = new Object();
-    private static final Map<String, Set<Integer>> ids = new HashMap<>();
     private static final Set<Integer> usedPorts = new HashSet<>();
 
     private ServerUtils() {}
 
+    /**
+     * Reserves the lowest free id of a template in the shared state, so two nodes can never
+     * hand out the same server name.
+     */
     public static int reserveId(ITemplate template) {
-        synchronized (LOCK) {
-            Set<Integer> templateIds = ids.computeIfAbsent(template.name(), _ -> new HashSet<>());
+        String key = StateKeys.ids(template.name());
+        try {
             for (int i = 1; i <= template.settings().maxServerCount(); i++) {
-                if (templateIds.add(i)) return i;
+                if (state().addToSet(key, String.valueOf(i))) return i;
             }
-            return -1;
+        } catch (IllegalStateException e) {
+            CloudLogger.get().error("Cannot start a server of §b{}§r: {}", template.name(), e.getMessage());
         }
+        return -1;
     }
 
     public static void addId(ITemplate template, int id) {
-        synchronized (LOCK) {
-            ids.computeIfAbsent(template.name(), _ -> new HashSet<>()).add(id);
-        }
+        state().addToSet(StateKeys.ids(template.name()), String.valueOf(id));
     }
 
     public static void removeId(ITemplate template, int id) {
-        synchronized (LOCK) {
-            Set<Integer> templateIds = ids.get(template.name());
-            if (templateIds != null) templateIds.remove(id);
-        }
+        state().removeFromSet(StateKeys.ids(template.name()), String.valueOf(id));
+    }
+
+    private static ClusterStateStore state() {
+        return PocketCloud.instance().cluster().state();
     }
 
     public static int reservePort(TemplateType type) {
@@ -71,6 +77,14 @@ public final class ServerUtils {
         usedPorts.add(port);
         usedPorts.add(portV6);
         return true;
+    }
+
+    /** Marks a port as used (a server process adopted after a restart already listens on it). */
+    public static void claimPort(int port) {
+        synchronized (LOCK) {
+            usedPorts.add(port);
+            usedPorts.add(port + 1);
+        }
     }
 
     public static void removePort(int port) {

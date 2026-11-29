@@ -6,7 +6,9 @@ import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.provider.write.IWriteServerGroupProvider;
 import de.pocketcloud.api.search.ServerGroupSearchQuery;
+import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.builder.ServerGroupBuilder;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.event.impl.group.ServerGroupAddTemplateEvent;
 import de.pocketcloud.cloud.event.impl.group.ServerGroupCreateEvent;
@@ -17,7 +19,6 @@ import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.cloud.util.benchmark.Benchmark;
 import de.pocketcloud.cloud.util.benchmark.BenchmarkTiming;
 import de.pocketcloud.common.lifecycle.Loadable;
-import de.pocketcloud.common.util.FileUtils;
 import de.pocketcloud.common.util.NumberUtils;
 import de.pocketcloud.shared.event.group.ServerGroupCreatedEvent;
 import de.pocketcloud.shared.event.group.ServerGroupDeletedEvent;
@@ -25,7 +26,6 @@ import de.pocketcloud.shared.event.group.ServerGroupUpdatedEvent;
 import lombok.Getter;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
@@ -53,6 +53,14 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
     @Override
     public void create(IServerGroupBuilder builder) {
         ServerGroup serverGroup = (ServerGroup) builder.build();
+        if (!checkName(serverGroup.name())) throw new IllegalArgumentException("ServerGroup name must only contain letters, numbers, underscores and hyphens");
+        if (ClusterDataModule.forwardGroupCreate(serverGroup)) return;
+        createGroup(serverGroup);
+    }
+
+    /** Creates the group on this node; in a cluster only called on the head. */
+    public void createGroup(ServerGroup serverGroup) {
+        if (!checkName(serverGroup.name())) throw new IllegalArgumentException("ServerGroup name must only contain letters, numbers, underscores and hyphens");
         Benchmark.startTiming("server_group_creation");
         try {
             ServerGroupCreateEvent ev = new ServerGroupCreateEvent(serverGroup);
@@ -63,7 +71,7 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
             }
 
             CloudProvider.current().addServerGroup(serverGroup);
-            if (!Files.isDirectory(serverGroup.path())) Files.createDirectories(serverGroup.path());
+            PocketCloud.instance().cluster().templateStorage().createGroup(serverGroup.name());
             add(serverGroup);
             BenchmarkTiming res = Benchmark.stopTiming("server_group_creation");
             CloudLogger.get().success("Successfully §acreated §rthe server group §b{}§r. §8(§rTook §b{}ms§8)", serverGroup.name(), NumberUtils.formatNumber(res.duration(), 2));
@@ -84,6 +92,7 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
     @Override
     public void addTemplate(IServerGroup group, ITemplate template) {
         ServerGroup serverGroup = requireServerGroup(group);
+        if (ClusterDataModule.forwardGroupTemplate(serverGroup, template, true)) return;
         Benchmark.startTiming("server_group_add_template");
         ServerGroupAddTemplateEvent ev = new ServerGroupAddTemplateEvent(serverGroup, (Template) template);
         ev.call();
@@ -114,6 +123,7 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
     public void removeTemplate(IServerGroup group, ITemplate template) {
         ServerGroup serverGroup = requireServerGroup(group);
         if (!checkName(template.name())) throw new IllegalArgumentException("ServerGroup name must only contain letters, numbers, underscores and hyphens");
+        if (ClusterDataModule.forwardGroupTemplate(serverGroup, template, false)) return;
         Benchmark.startTiming("server_group_remove_template");
         ServerGroupRemoveTemplateEvent ev = new ServerGroupRemoveTemplateEvent(serverGroup, (Template) template);
         ev.call();
@@ -148,6 +158,7 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
     @Override
     public void delete(IServerGroup group) {
         ServerGroup serverGroup = requireServerGroup(group);
+        if (ClusterDataModule.forwardGroupDelete(serverGroup)) return;
         Benchmark.startTiming("server_group_removal");
         ServerGroupRemoveEvent ev = new ServerGroupRemoveEvent(serverGroup);
         ev.call();
@@ -157,12 +168,10 @@ public final class ServerGroupManager implements Loadable, IWriteServerGroupProv
         }
 
         CloudProvider.current().removeServerGroup(serverGroup);
-        if (Files.isDirectory(serverGroup.path())) {
-            try {
-                FileUtils.removeDirectory(serverGroup.path());
-            } catch (Exception e) {
-                CloudLogger.get().exception("Failed to remove server group directory of {}", e, serverGroup.name());
-            }
+        try {
+            PocketCloud.instance().cluster().templateStorage().deleteGroup(serverGroup.name());
+        } catch (Exception e) {
+            CloudLogger.get().exception("Failed to remove server group directory of {}", e, serverGroup.name());
         }
 
         remove(serverGroup);

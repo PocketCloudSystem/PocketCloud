@@ -1,5 +1,6 @@
 package de.pocketcloud.common.util;
 
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 
@@ -21,8 +22,8 @@ public final class StringUtils {
     public static boolean secureEquals(String a, String b) {
         if (a == null || b == null) return false;
         return MessageDigest.isEqual(
-                a.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                b.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                a.getBytes(StandardCharsets.UTF_8),
+                b.getBytes(StandardCharsets.UTF_8)
         );
     }
 }

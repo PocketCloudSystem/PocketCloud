@@ -8,21 +8,19 @@ import de.pocketcloud.api.logging.CloudLogLevel;
 import de.pocketcloud.api.provider.write.IWriteTemplateProvider;
 import de.pocketcloud.api.search.ServerSearchQuery;
 import de.pocketcloud.api.search.TemplateSearchQuery;
-import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.api.template.util.TemplateEditData;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.builder.TemplateBuilder;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.event.impl.template.TemplateCreateEvent;
 import de.pocketcloud.cloud.event.impl.template.TemplateEditEvent;
 import de.pocketcloud.cloud.event.impl.template.TemplateRemoveEvent;
 import de.pocketcloud.cloud.provider.CloudProvider;
-import de.pocketcloud.cloud.template.util.TemplateTypeHelper;
 import de.pocketcloud.cloud.util.benchmark.Benchmark;
 import de.pocketcloud.cloud.util.benchmark.BenchmarkTiming;
 import de.pocketcloud.common.lifecycle.Loadable;
 import de.pocketcloud.common.lifecycle.Tickable;
-import de.pocketcloud.common.util.FileUtils;
 import de.pocketcloud.common.util.NumberUtils;
 import de.pocketcloud.shared.event.template.TemplateCreatedEvent;
 import de.pocketcloud.shared.event.template.TemplateDeletedEvent;
@@ -30,19 +28,25 @@ import de.pocketcloud.shared.event.template.TemplateEditedEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 public final class TemplateManager implements Tickable, Loadable, IWriteTemplateProvider {
 
-    private final Map<String, Template> templates = new HashMap<>();
+    private final Map<String, Template> templates = new ConcurrentHashMap<>();
 
     @Override
     public void load() {
         CloudLogger.get().info("Loading templates...");
-        for (TemplateType type : TemplateType.values())
-            FileUtils.createDir(TemplateTypeHelper.globalTemplatePath(type));
+        try {
+            PocketCloud.instance().cluster().templateStorage().init();
+        } catch (IOException e) {
+            CloudLogger.get().exception("Failed to initialize the template storage", e);
+        }
         CloudProvider.current().getTemplates()
                 .thenSuccess(templates::putAll)
                 .thenSuccess(_ -> PocketCloud.instance().serverGroups().load())
@@ -51,6 +55,14 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
                         if (template.settings().usingDefaults()) {
                             PocketCloud.instance().appendStartNotification("Template §b{} §rhas been refreshed.", CloudLogLevel.DEBUG, template.name());
                             CloudProvider.current().editTemplate(template, template.write());
+                        }
+
+                        if (PocketCloud.instance().cluster().clustered() && template.templateType().isProxy() && template.settings().nodes().isEmpty()) {
+                            CloudLogger.get().warn("Proxies of §b{} §rcannot start until you choose their nodes with §btemplate nodes {} <node,...>§r.", template.name(), template.name());
+                        }
+
+                        if (PocketCloud.instance().cluster().clustered() && template.settings().staticServers() && !template.settings().hasStaticNode()) {
+                            CloudLogger.get().warn("Static servers of §b{} §rcannot start until you choose their node with §btemplate staticnode {} <node>§r.", template.name(), template.name());
                         }
 
                         if (template.settings().maxMemory() <= 0 && template.serverSoftware().download().realStartCommand().contains("{MAX_MEMORY}")) {
@@ -74,6 +86,14 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
     public void create(ITemplateBuilder builder) {
         Template template = (Template) builder.build();
         if (!checkName(template.name())) throw new IllegalArgumentException("Template name must only contain letters, numbers, underscores and hyphens");
+        if (ClusterDataModule.forwardTemplateCreate(template)) return;
+        createTemplate(template);
+    }
+
+    /** Creates the template on this node; in a cluster only called on the head. */
+    @ApiStatus.Internal
+    public void createTemplate(Template template) {
+        if (!checkName(template.name())) throw new IllegalArgumentException("Template name must only contain letters, numbers, underscores and hyphens");
         Benchmark.startTiming("template_creation");
         try {
             TemplateCreateEvent ev = new TemplateCreateEvent(template);
@@ -84,7 +104,7 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
             }
 
             CloudProvider.current().addTemplate(template);
-            if (!Files.isDirectory(template.path())) Files.createDirectories(template.path());
+            PocketCloud.instance().cluster().templateStorage().createTemplate(template.name());
             add(template);
             BenchmarkTiming res = Benchmark.stopTiming("template_creation");
             CloudLogger.get().success("Successfully §acreated §rthe template §b{}§r. §8(§rTook §b{}ms§8)", template.name(), NumberUtils.formatNumber(res.duration(), 2));
@@ -106,6 +126,7 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
     @Override
     public void edit(ITemplate template, TemplateEditData editData) {
         Template temp = requireTemplate(template);
+        if (ClusterDataModule.forwardTemplateEdit(temp, editData)) return;
         Benchmark.startTiming("template_editing");
         TemplateEditEvent ev = new TemplateEditEvent(temp, editData);
         ev.call();
@@ -142,6 +163,7 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
     @Override
     public void delete(ITemplate template) {
         Template temp = requireTemplate(template);
+        if (ClusterDataModule.forwardTemplateDelete(temp)) return;
         Benchmark.startTiming("template_removal");
         TemplateRemoveEvent ev = new TemplateRemoveEvent(temp);
         ev.call();
@@ -160,12 +182,10 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
 
     private void continueDeletion(Template temp) {
         CloudProvider.current().removeTemplate(temp);
-        if (Files.isDirectory(temp.path())) {
-            try {
-                FileUtils.removeDirectory(temp.path());
-            } catch (Exception e) {
-                CloudLogger.get().exception("Failed to remove template directory of {}", e, temp.name());
-            }
+        try {
+            PocketCloud.instance().cluster().templateStorage().deleteTemplate(temp.name());
+        } catch (Exception e) {
+            CloudLogger.get().exception("Failed to remove template directory of {}", e, temp.name());
         }
 
         remove(temp);
@@ -198,6 +218,8 @@ public final class TemplateManager implements Tickable, Loadable, IWriteTemplate
     @Override
     public void tick(long currentTick) {
         if (!PocketCloud.instance().serverGroups().isLoaded()) return;
+        // Only the head schedules servers (auto start and scaling).
+        if (!PocketCloud.instance().cluster().canSchedule()) return;
         for (ITemplate template : templates.values()) {
             if (template.settings().autoStart()) {
                 int runningServers = PocketCloud.instance().servers().query(ServerSearchQuery.create().ofTemplate(template)).size();

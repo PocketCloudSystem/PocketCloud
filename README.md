@@ -15,6 +15,7 @@ centralized system.
 * 🧠 **Centralized Control** - Manage the entire network from one cloud node
 * 🔐 **Secure Communication** - Encrypted communication between nodes and services
 * 📊 **Monitoring System** - Track service status, player counts, and performance
+* 🖥 **Web Panel** - Manage servers, templates, players and nodes from the browser ([docs](docs/web-panel.md))
 * 🧩 **Plugin Friendly** - OOP-based plugin support
 
 ---
@@ -35,6 +36,9 @@ PocketCloud is built around a modular architecture:
 Full documentation is available in the Wiki:
 
 👉 https://github.com/PocketCloudSystem/PocketCloud/wiki
+
+Running PocketCloud on several machines (cluster): see [docs/cluster](docs/cluster/README.md).
+HTTP API: [docs/http-api.md](docs/http-api.md). Web panel: [docs/web-panel.md](docs/web-panel.md).
 
 ---
 

@@ -28,4 +28,7 @@ public interface IPlatformPlugin {
     int currentPlayers();
 
     int maxPlayers();
+
+    /** Reports every online player to the cloud again (after a reconnect the cloud may have lost them). */
+    void resendPlayers();
 }

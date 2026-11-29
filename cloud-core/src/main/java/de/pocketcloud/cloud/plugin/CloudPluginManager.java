@@ -7,6 +7,7 @@ import de.pocketcloud.cloud.event.impl.plugin.PluginEnableEvent;
 import de.pocketcloud.cloud.event.impl.plugin.PluginLoadEvent;
 import de.pocketcloud.cloud.plugin.exception.PluginLoadFailedException;
 import de.pocketcloud.cloud.plugin.loader.JarCloudPluginLoader;
+import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.lifecycle.Loadable;
 import de.pocketcloud.common.lifecycle.Tickable;
 import lombok.Getter;
@@ -15,7 +16,6 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,7 @@ public final class CloudPluginManager implements Tickable, Loadable {
 
     private final Map<String, CloudPlugin> plugins = new ConcurrentHashMap<>();
     private final JarCloudPluginLoader pluginLoader = new JarCloudPluginLoader();
-    private final Path pluginsFolder = Paths.get("storage/plugins");
+    private final Path pluginsFolder = PocketCloudPaths.storage().plugins().asPath();
 
     public void load() {
         CloudLogger.get().info("Loading plugins...");

@@ -1,6 +1,7 @@
 package de.pocketcloud.bridge;
 
 import de.pocketcloud.api.CloudAPI;
+import de.pocketcloud.api.cluster.INodeProvider;
 import de.pocketcloud.api.config.IEnvironmentConfig;
 import de.pocketcloud.api.event.EventService;
 import de.pocketcloud.api.executor.IPlayerExecutor;
@@ -11,6 +12,7 @@ import de.pocketcloud.api.service.ServiceRegistry;
 import de.pocketcloud.bridge.adapter.NativePlayerAdapter;
 import de.pocketcloud.bridge.api.IPlatformPlugin;
 import de.pocketcloud.bridge.cache.RandomCache;
+import de.pocketcloud.bridge.config.LocalServerConfig;
 import de.pocketcloud.bridge.executor.BridgePlayerExecutor;
 import de.pocketcloud.bridge.network.NetworkNettyClient;
 import de.pocketcloud.bridge.network.packet.PacketRegistry;
@@ -33,6 +35,10 @@ import de.pocketcloud.shared.network.packet.type.ServerDisconnectReason;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
 @Getter
 @Accessors(fluent = true)
 public final class CloudBridge implements CloudAPI {
@@ -42,7 +48,14 @@ public final class CloudBridge implements CloudAPI {
 
     private VerificationStatus status = VerificationStatus.PENDING;
     private final ServiceRegistry registry = new ServiceRegistry();
-    private boolean shutdown = false;
+    private volatile boolean shutdown = false;
+    private volatile boolean reconnecting = false;
+    private volatile long reconnectDeadline = 0;
+    private final ScheduledExecutorService reconnectExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "PocketCloud-Reconnect");
+        t.setDaemon(true);
+        return t;
+    });
 
     public CloudBridge(IPlatformPlugin platformPlugin, ILogger logger, IEnvironmentConfig config, NativePlayerAdapter<?> nativePlayerAdapter) {
         instance = this;
@@ -72,6 +85,7 @@ public final class CloudBridge implements CloudAPI {
         registry.register(PlayerProvider.class, new PlayerProvider());
         registry.register(SoftwareProvider.class, new SoftwareProvider());
         registry.register(LanguageProvider.class, new LanguageProvider());
+        registry.register(INodeProvider.class, new NodeProvider());
 
         try {
             network().start();
@@ -85,6 +99,7 @@ public final class CloudBridge implements CloudAPI {
 
         ServerHandshakeRequestPacket.create(
                 environmentConfig().localServerName(),
+                environmentConfig().localServerUuid(),
                 ProcessHandle.current().pid(),
                 platformPlugin.maxPlayers()
         ).sendRequest().then(res -> {
@@ -113,11 +128,81 @@ public final class CloudBridge implements CloudAPI {
         platformPlugin().startTask(new UpdatePerformanceStatsTask(), 0, 10);
     }
 
+    /**
+     * The connection to the cloud node is gone (e.g. the node restarts). Instead of shutting down at once,
+     * try to reconnect every 2 seconds and verify again as the same server. Shuts down when the reconnect
+     * timeout ({@code network-reconnect-timeout}, default 60 s) passes.
+     */
+    public synchronized void connectionLost() {
+        if (shutdown || reconnecting) return;
+        if (status != VerificationStatus.VERIFIED) {
+            logger().warn("Connection to the cloud was lost before the server was verified, shutting down...");
+            shutdownOnMainThread();
+            return;
+        }
+        reconnecting = true;
+        int timeout = environmentConfig() instanceof LocalServerConfig c ? c.reconnectTimeout() : 60;
+        reconnectDeadline = System.currentTimeMillis() + timeout * 1000L;
+        logger().warn("Connection to the cloud was lost, trying to reconnect for " + timeout + " seconds...");
+        reconnectExecutor.schedule(this::reconnectAttempt, 2, TimeUnit.SECONDS);
+    }
+
+    private void reconnectAttempt() {
+        if (shutdown) return;
+        if (System.currentTimeMillis() > reconnectDeadline) {
+            logger().warn("Could not reconnect to the cloud in time, shutting down...");
+            reconnecting = false;
+            shutdownOnMainThread();
+            return;
+        }
+
+        try {
+            network().disconnect();
+            network().start();
+        } catch (Throwable t) {
+            scheduleNextAttempt();
+            return;
+        }
+
+        ServerHandshakeRequestPacket.create(
+                environmentConfig().localServerName(),
+                environmentConfig().localServerUuid(),
+                ProcessHandle.current().pid(),
+                platformPlugin().maxPlayers()
+        ).sendRequest(5000).then(res -> {
+            if (res.getVerificationStatus() == VerificationStatus.VERIFIED) {
+                reconnecting = false;
+                LocalCache.get(RandomCache.class).add(RandomCache.KEY_LAST_KEEP_ALIVE, System.currentTimeMillis());
+                logger().info("Reconnected to the cloud and verified again.");
+                constructKeepAlive().sendPacket();
+                // a restarted cloud knows the servers again (recovery), but not their players
+                platformPlugin().startTask(() -> platformPlugin().resendPlayers(), 1, 0); // on the main thread
+            } else {
+                logger().info("Cloud answered the reconnect with " + res.getVerificationStatus().name() + ", retrying...");
+                scheduleNextAttempt();
+            }
+        }, ServerHandshakeResponsePacket.class).failure((req, t, r) -> scheduleNextAttempt());
+    }
+
+    private void scheduleNextAttempt() {
+        if (shutdown) return;
+        reconnectExecutor.schedule(this::reconnectAttempt, 2, TimeUnit.SECONDS);
+    }
+
+    public boolean stopping() {
+        return shutdown;
+    }
+
+    private void shutdownOnMainThread() {
+        platformPlugin().startTask(this::shutdown, 1, 0);
+    }
+
     public void shutdown() {
         if (shutdown) return;
         shutdown = true;
+        reconnectExecutor.shutdownNow();
         logger().warn("Plugin has been disabled, shutting down...");
-        DisconnectPacket.create(ServerDisconnectReason.SERVER_SHUTDOWN).sendPacket();
+        if (network().connected()) DisconnectPacket.create(ServerDisconnectReason.SERVER_SHUTDOWN).sendPacket();
         network().close();
 
         platformPlugin().shutdownServer();

@@ -76,7 +76,9 @@ public final class PacketSerializer {
             if (givenKeyValue == null) throw new PacketException("Received packet does not contain an authentication key");
             String givenKey = givenKeyValue.toString();
 
-            if (!givenKey.equals(authenticationKey)) throw new PacketException("Received packet does not contain a valid authentication key");
+            // constant time: the key must not leak through how fast a wrong one is refused
+            if (authenticationKey == null || !MessageDigest.isEqual(givenKey.getBytes(StandardCharsets.UTF_8), authenticationKey.getBytes(StandardCharsets.UTF_8)))
+                throw new PacketException("Received packet does not contain a valid authentication key");
 
             var packet = packetResolver.apply(packetName);
             if (packet == null) return null;
@@ -165,6 +167,8 @@ public final class PacketSerializer {
         }
     }
 
+    private static final int MAX_INFLATED = 32 * 1024 * 1024;
+
     private static byte[] decompress(byte[] data) throws IOException, DataFormatException {
         Inflater inflater = new Inflater();
         try {
@@ -175,7 +179,10 @@ public final class PacketSerializer {
 
             while (!inflater.finished()) {
                 int count = inflater.inflate(buffer);
+                // a cut or dictionary stream would spin forever; this runs before the auth key is checked
+                if (count == 0 && (inflater.needsInput() || inflater.needsDictionary())) throw new DataFormatException("truncated compressed packet");
                 outputStream.write(buffer, 0, count);
+                if (outputStream.size() > MAX_INFLATED) throw new DataFormatException("compressed packet is larger than " + MAX_INFLATED + " bytes");
             }
 
             outputStream.close();
