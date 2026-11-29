@@ -261,6 +261,7 @@
     </build>
 
     <distributionManagement>
+        <!-- Maven artifact distribution configuration -->
         <repository>
             <id>github-pocketcloud</id>
             <url>https://maven.pkg.github.com/PocketCloudSystem/PocketCloud</url>
