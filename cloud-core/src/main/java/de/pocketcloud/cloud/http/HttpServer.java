@@ -197,5 +197,7 @@ public final class HttpServer {
         if (bossGroup != null) bossGroup.shutdownGracefully(0, 1, TimeUnit.SECONDS);
         if (workerGroup != null) workerGroup.shutdownGracefully(0, 1, TimeUnit.SECONDS);
         if (sslContext != null) ReferenceCountUtil.release(sslContext);
+        sslContext = null;
+        started = false; // else a reload that turns HTTP on again is ignored
     }
 }

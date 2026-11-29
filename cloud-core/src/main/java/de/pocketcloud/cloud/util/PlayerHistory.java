@@ -227,7 +227,7 @@ public final class PlayerHistory {
         }
     }
 
-    private static synchronized void save() {
+    public static synchronized void save() {
         if (!dirty) return;
         try {
             Files.createDirectories(FILE.getParent());

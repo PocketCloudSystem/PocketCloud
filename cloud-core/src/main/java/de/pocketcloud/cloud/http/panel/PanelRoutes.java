@@ -162,13 +162,14 @@ public final class PanelRoutes {
             throw new HttpException(404, "Server not found.");
         }
         HttpResponse.EventStream stream = response.eventStream();
+        boolean panelSession = PanelSessions.user(request).isPresent();
         Thread.ofVirtual().name("panel-console-" + name).start(() -> {
             ServerLogStream logs = server.openLogStream();
             try {
                 logs.startStream();
                 logs.skipToTail(CONSOLE_TAIL_BYTES);
                 long lastPing = System.currentTimeMillis();
-                while (stream.open()) {
+                while (stream.open() && PanelSessions.stillAllowed(request, panelSession, null)) {
                     StringBuilder batch = new StringBuilder();
                     String line;
                     int count = 0;
@@ -202,10 +203,11 @@ public final class PanelRoutes {
     @GetRoute("/panel-api/console")
     public void cloudConsole(HttpRequest request, HttpResponse response) {
         HttpResponse.EventStream stream = response.eventStream();
+        boolean panelSession = PanelSessions.user(request).isPresent();
         Thread.ofVirtual().name("panel-cloud-console").start(() -> {
             long seq = 0, lastPing = System.currentTimeMillis();
             try {
-                while (stream.open()) {
+                while (stream.open() && PanelSessions.stillAllowed(request, panelSession, "console")) {
                     List<ConsoleTail.Line> lines = ConsoleTail.after(seq);
                     if (!lines.isEmpty()) {
                         seq = lines.getLast().seq();

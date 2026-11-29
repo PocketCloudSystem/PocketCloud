@@ -493,7 +493,7 @@ public final class CloudServerManager implements Tickable, IWriteServerProvider 
 
     @Override
     public boolean checkCapacity(ITemplate template) {
-        return serverCounts.getOrDefault(template, 0) < template.settings().maxServerCount();
+        return serverCounts.getOrDefault(template.name(), 0) < template.settings().maxServerCount();
     }
 
     private void addToStartQueue(CloudServer server) {
@@ -514,9 +514,8 @@ public final class CloudServerManager implements Tickable, IWriteServerProvider 
         );
 
         if (exception != null) CloudLogger.get().exception(exception);
-        if (startingServerTimestamps.remove(server.name()) != null) startingServers.decrementAndGet();
-        server.node().releasePort(server.data().port());
-        ServerUtils.removeId(server.template(), server.id());
+        // remove() also frees the port, id and template count; a kept OFFLINE entry blocked the name and autostart
+        server.remove();
     }
 
     @Override
@@ -591,6 +590,8 @@ public final class CloudServerManager implements Tickable, IWriteServerProvider 
         while (availableSlots > 0 && !serverStartQueue.isEmpty()) {
             CloudServer server = serverStartQueue.poll();
             if (server == null) break;
+            // stopped while it was prepared (shortcut: its folder is left for the tmp cleanup at the next start)
+            if (server.status() != ServerStatus.PENDING) continue;
             startingServerTimestamps.put(server.name(), System.currentTimeMillis());
             startingServers.incrementAndGet();
             server.start().boot();

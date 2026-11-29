@@ -63,7 +63,7 @@ export function Shell({ session, section, onLogout, children }) {
         {changing && <PasswordForm onDone={() => setChanging(false)} />}
       </header>
       <nav class="sidebar" onClick={() => setOpen(false)}>
-        {Object.entries(pages).filter(([id, p]) => p.label && (id !== 'nodes' || session.clustered) && (!p.admin || session.permissions?.includes('admin'))).map(([id, p]) => (
+        {Object.entries(pages).filter(([id, p]) => p.label && (id !== 'nodes' || session.clustered) && (!p.permission || session.permissions?.includes(p.permission))).map(([id, p]) => (
           <a href={'#/' + id} class={id === section ? 'active' : ''}>{p.icon && <p.icon size={17} />}<span>{t(p.label)}</span></a>
         ))}
       </nav>

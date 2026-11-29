@@ -25,7 +25,7 @@ const listOrDetail = (List, Detail) => ({ params, session }) =>
 // '' is the overview; the order here is the order in the sidebar
 export const pages = {
   '': { icon: LayoutDashboard, label: 'Overview', component: Overview },
-  console: { icon: Terminal, label: 'Console', component: CloudConsole },
+  console: { icon: Terminal, label: 'Console', component: CloudConsole, permission: 'console' },
   servers: { icon: ServerIcon, label: 'Servers', component: listOrDetail(Servers, Server) },
   templates: { icon: Layers, label: 'Templates', component: listOrDetail(Templates, Template) },
   groups: { icon: Boxes, label: 'Groups', component: Groups },
@@ -37,7 +37,7 @@ export const pages = {
   backups: { icon: Archive, label: 'Backups', component: Backups },
   plugins: { icon: Puzzle, label: 'Plugins', component: Plugins },
   crashes: { icon: Bug, label: 'Crashes', component: Crashes },
-  users: { icon: UserCog, label: 'Users', component: Users, admin: true },
+  users: { icon: UserCog, label: 'Users', component: Users, permission: 'admin' },
 };
 
 export const NotFound = () => h('section', null, h('h1', null, t('Not found')), h('a', { href: '#/' }, t('Back to the overview')));

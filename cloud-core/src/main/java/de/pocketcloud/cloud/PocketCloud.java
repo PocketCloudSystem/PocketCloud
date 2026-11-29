@@ -76,6 +76,7 @@ import de.pocketcloud.cloud.backup.BackupService;
 import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
 import de.pocketcloud.cloud.scheduler.CommandScheduler;
 import de.pocketcloud.cloud.util.CloudMetrics;
+import de.pocketcloud.cloud.util.PlayerHistory;
 
 @Getter
 @Accessors(fluent = true)
@@ -443,6 +444,7 @@ public final class PocketCloud implements CloudAPI {
         BackupService.stopSchedule();
         CommandScheduler.stop();
         CloudMetrics.stop();
+        PlayerHistory.save();
         cluster().close();
 
         if (config().writeTimingsOnShutdown()) {

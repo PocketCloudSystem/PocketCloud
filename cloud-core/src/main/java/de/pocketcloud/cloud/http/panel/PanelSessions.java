@@ -57,6 +57,15 @@ public final class PanelSessions {
         sessions.values().removeIf(s -> s.user().equalsIgnoreCase(user));
     }
 
+    /**
+     * For long streams: false once the panel session that opened it was logged out, or its user was removed or lost
+     * the permission. Requests with the bearer key (no panel session) stay allowed.
+     */
+    public static boolean stillAllowed(HttpRequest request, boolean panelSession, String permission) {
+        if (!panelSession) return true;
+        return user(request).map(u -> permission == null || u.may(permission)).orElse(false);
+    }
+
     /** The logged-in user of a valid session, if any. */
     public static Optional<PanelUsers.User> user(HttpRequest request) {
         String id = sessionId(request);
@@ -73,9 +82,9 @@ public final class PanelSessions {
         PanelUsers.User user = user(request).orElse(null);
         if (user == null) return false;
         String method = request.method().name();
-        boolean read = method.equals("GET") || method.equals("HEAD");
+        boolean read = method.equals("GET") || method.equals("HEAD") || method.equals("QUERY");
         if (!read && request.header(CSRF_HEADER) == null) return false;
-        String needed = read ? (request.path().endsWith("/panel-api/users") ? "admin" : null) : PanelUsers.required(request.path());
+        String needed = read ? readPermission(request.path()) : PanelUsers.required(request.path());
         if (needed != null && !user.may(needed)) throw new HttpException(403, "You need the permission \"" + needed + "\".");
         return true;
     }
@@ -103,5 +112,12 @@ public final class PanelSessions {
 
     public static void succeeded(String address) {
         failures.remove(address);
+    }
+
+    /** Reads are open to every user, except the user list and the cloud console (it shows the passwords of `user create`). */
+    private static String readPermission(String path) {
+        if (path.endsWith("/panel-api/users")) return "admin";
+        if (path.endsWith("/panel-api/console")) return "console";
+        return null;
     }
 }

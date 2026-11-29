@@ -298,7 +298,12 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
         PocketCloud.instance().notifications().sendNotification(NotificationType.SERVER_STOPPING, Map.of("server", name()), Map.of());
         stopTime = Instant.now();
 
-        if (force) {
+        if (!force && status() == ServerStatus.PENDING) {
+            // not booted yet: there is no process to ask, so drop it before the start queue boots it
+            CloudLogger.get().info("§cStopped §b{} §rbefore it was started.", name());
+            status(ServerStatus.OFFLINE);
+            remove();
+        } else if (force) {
             CloudLogger.get().info("§cStopped §b{} §rforcefully.", name());
             status(ServerStatus.OFFLINE);
             kill();

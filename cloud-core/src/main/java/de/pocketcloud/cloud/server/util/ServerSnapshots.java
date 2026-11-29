@@ -112,10 +112,17 @@ public final class ServerSnapshots {
                 Path staging = target.resolveSibling("." + name + ".restore");
                 Path old = target.resolveSibling("." + name + ".old");
                 deleteTree(staging);
+                // an .old folder here means an earlier restore failed between the two moves: it is the only copy
+                if (Files.exists(old) && !Files.exists(target)) Files.move(old, target, StandardCopyOption.ATOMIC_MOVE);
                 deleteTree(old);
                 unzip(zip, staging);
                 if (Files.exists(target)) Files.move(target, old, StandardCopyOption.ATOMIC_MOVE);
-                Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
+                try {
+                    Files.move(staging, target, StandardCopyOption.ATOMIC_MOVE);
+                } catch (IOException e) {
+                    if (Files.exists(old) && !Files.exists(target)) Files.move(old, target, StandardCopyOption.ATOMIC_MOVE);
+                    throw e;
+                }
                 deleteTree(old);
                 CloudLogger.get().info("§b{} §rwas restored from §b{}§r.", name, snapshot);
             } catch (Exception e) {
