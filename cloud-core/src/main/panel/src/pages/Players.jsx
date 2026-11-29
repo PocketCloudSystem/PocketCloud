@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { ErrorNote, Loading } from '../components/ui.jsx';
-import { act, duration, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { ArrowLeftRight, Ban, Clock, History, MessageSquare, Network, Search } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {ErrorNote, Loading} from '../components/ui.jsx';
+import {act, duration, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {ArrowLeftRight, Ban, Clock, History, MessageSquare, Network, Search} from 'lucide-preact';
 
 const TEXT_TYPES = ['message', 'popup', 'tip', 'title', 'action_bar', 'toast'];
 

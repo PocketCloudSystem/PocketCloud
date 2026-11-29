@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import {defineConfig} from 'vite';
 
 // dev: `npm run dev` proxies the API to a local cloud (PANEL_TARGET, default http://localhost:8000)
 const target = process.env.PANEL_TARGET || 'http://localhost:8000';

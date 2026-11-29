@@ -1,9 +1,9 @@
-import { api } from '../api.js';
-import { Badge, ErrorNote, Meter, Stat } from '../components/ui.jsx';
-import { Chart } from '../components/Chart.jsx';
-import { bytes, duration, pct, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Clock, Cpu, Layers, Network, Server, Users } from 'lucide-preact';
+import {api} from '../api.js';
+import {Badge, ErrorNote, Meter, Stat} from '../components/ui.jsx';
+import {Chart} from '../components/Chart.jsx';
+import {bytes, duration, pct, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Clock, Cpu, Layers, Network, Server, Users} from 'lucide-preact';
 
 export function Overview({ session }) {
   const stats = usePoll(() => api('/v1/stats'), 5000);

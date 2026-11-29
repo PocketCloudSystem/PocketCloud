@@ -1,10 +1,10 @@
 package de.pocketcloud.cloud.console.command;
 
-import de.pocketcloud.cloud.console.log.cache.ConsoleTail;
-import de.pocketcloud.cloud.console.ConsoleColor;
 import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.console.ConsoleColor;
 import de.pocketcloud.cloud.console.command.sender.CommandSender;
 import de.pocketcloud.cloud.console.command.sub.SubCommand;
+import de.pocketcloud.cloud.console.log.cache.ConsoleTail;
 import de.pocketcloud.common.concurrent.Promise;
 import de.pocketcloud.common.lifecycle.Loadable;
 import de.pocketcloud.common.lifecycle.Tickable;

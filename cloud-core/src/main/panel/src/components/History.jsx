@@ -1,8 +1,8 @@
-import { api } from '../api.js';
-import { ConfirmButton, ErrorNote } from './ui.jsx';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Undo2 } from 'lucide-preact';
+import {api} from '../api.js';
+import {ConfirmButton, ErrorNote} from './ui.jsx';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Undo2} from 'lucide-preact';
 
 const files = (list, sign) => list.slice(0, 4).map((f) => `${sign}${f}`).join(', ') + (list.length > 4 ? ` +${list.length - 4}` : '');
 

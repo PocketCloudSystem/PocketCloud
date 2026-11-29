@@ -1,8 +1,6 @@
 package de.pocketcloud.cloud.console.command.impl.template;
 
-import de.pocketcloud.cloud.console.command.parameter.def.SuggestingParameter;
 import de.pocketcloud.api.component.template.ITemplate;
-import de.pocketcloud.cloud.server.RollingRestart;
 import de.pocketcloud.api.search.TemplateSearchQuery;
 import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.api.template.util.TemplateEditData;
@@ -17,6 +15,7 @@ import de.pocketcloud.cloud.console.command.flag.CommandFlag;
 import de.pocketcloud.cloud.console.command.parameter.def.*;
 import de.pocketcloud.cloud.console.command.sender.CommandSender;
 import de.pocketcloud.cloud.console.command.sub.SubCommand;
+import de.pocketcloud.cloud.server.RollingRestart;
 import de.pocketcloud.cloud.setup.def.TemplateCreationSetup;
 import de.pocketcloud.cloud.setup.def.TemplateEditSetup;
 import de.pocketcloud.cloud.template.Template;

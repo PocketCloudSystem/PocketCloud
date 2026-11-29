@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { Badge, ConfirmButton, ErrorNote, Loading } from '../components/ui.jsx';
-import { History } from '../components/History.jsx';
-import { FileBrowser } from '../components/FileBrowser.jsx';
-import { navigate } from '../router.js';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Play, RotateCw, Save, Trash2 } from 'lucide-preact';
-import { RestartControl } from '../components/RestartControl.jsx';
+import {useEffect, useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {Badge, ConfirmButton, ErrorNote, Loading} from '../components/ui.jsx';
+import {History} from '../components/History.jsx';
+import {FileBrowser} from '../components/FileBrowser.jsx';
+import {navigate} from '../router.js';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Play, RotateCw, Save, Trash2} from 'lucide-preact';
+import {RestartControl} from '../components/RestartControl.jsx';
 
 const FLAGS = [
   ['maintenance', 'Maintenance', 'Only players with the bypass can join.'],

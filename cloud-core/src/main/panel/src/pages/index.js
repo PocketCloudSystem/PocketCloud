@@ -1,22 +1,37 @@
-import { h } from 'preact';
-import { Archive, BarChart3, Boxes, Bug, Clock, Layers, LayoutDashboard, Network, Puzzle, Server as ServerIcon, Terminal, UserCog, Users as UsersIcon, Wrench } from 'lucide-preact';
-import { Overview } from './Overview.jsx';
-import { Servers } from './Servers.jsx';
-import { Server } from './Server.jsx';
-import { Templates } from './Templates.jsx';
-import { Template } from './Template.jsx';
-import { Players } from './Players.jsx';
-import { Stats } from './Stats.jsx';
-import { Nodes } from './Nodes.jsx';
-import { Schedules } from './Schedules.jsx';
-import { Backups } from './Backups.jsx';
-import { Groups } from './Groups.jsx';
-import { Maintenance } from './Maintenance.jsx';
-import { Plugins } from './Plugins.jsx';
-import { CloudConsole } from './CloudConsole.jsx';
-import { Crashes } from './Crashes.jsx';
-import { Users } from './Users.jsx';
-import { t } from '../i18n.js';
+import {h} from 'preact';
+import {
+    Archive,
+    BarChart3,
+    Boxes,
+    Bug,
+    Clock,
+    Layers,
+    LayoutDashboard,
+    Network,
+    Puzzle,
+    Server as ServerIcon,
+    Terminal,
+    UserCog,
+    Users as UsersIcon,
+    Wrench
+} from 'lucide-preact';
+import {Overview} from './Overview.jsx';
+import {Servers} from './Servers.jsx';
+import {Server} from './Server.jsx';
+import {Templates} from './Templates.jsx';
+import {Template} from './Template.jsx';
+import {Players} from './Players.jsx';
+import {Stats} from './Stats.jsx';
+import {Nodes} from './Nodes.jsx';
+import {Schedules} from './Schedules.jsx';
+import {Backups} from './Backups.jsx';
+import {Groups} from './Groups.jsx';
+import {Maintenance} from './Maintenance.jsx';
+import {Plugins} from './Plugins.jsx';
+import {CloudConsole} from './CloudConsole.jsx';
+import {Crashes} from './Crashes.jsx';
+import {Users} from './Users.jsx';
+import {t} from '../i18n.js';
 
 // list page, or the detail page when the route has a name: #/servers/Lobby-1
 const listOrDetail = (List, Detail) => ({ params, session }) =>

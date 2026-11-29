@@ -1,7 +1,7 @@
-import { api } from '../api.js';
-import { Badge, ErrorNote, Loading } from '../components/ui.jsx';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
+import {api} from '../api.js';
+import {Badge, ErrorNote, Loading} from '../components/ui.jsx';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
 
 export function Plugins({ session }) {
   const plugins = usePoll(() => api('/v1/plugins'), 10000);

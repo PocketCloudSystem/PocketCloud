@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { ConfirmButton, ErrorNote, Loading } from '../components/ui.jsx';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Plus, Trash2 } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {ConfirmButton, ErrorNote, Loading} from '../components/ui.jsx';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Plus, Trash2} from 'lucide-preact';
 
 function GroupCard({ group, templates, onChange }) {
   const [adding, setAdding] = useState('');

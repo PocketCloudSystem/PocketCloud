@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { Badge, ConfirmButton, ErrorNote, Loading } from '../components/ui.jsx';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Play, Square } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {Badge, ConfirmButton, ErrorNote, Loading} from '../components/ui.jsx';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Play, Square} from 'lucide-preact';
 
 function StartForm({ onStarted }) {
   const templates = usePoll(() => api('/v1/templates'), 15000);

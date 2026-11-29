@@ -4,10 +4,9 @@ import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.event.impl.node.HeadChangedEvent;
 import de.pocketcloud.cloud.event.impl.node.NodeConnectedEvent;
 import de.pocketcloud.cloud.event.impl.node.NodeDisconnectedEvent;
-
 import de.pocketcloud.shared.network.packet.type.NotificationType;
 
-import java.awt.Color;
+import java.awt.*;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;

@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
-import { api, base, fileText } from '../api.js';
-import { ConfirmButton, ErrorNote } from './ui.jsx';
-import { act, bytes } from '../util.js';
-import { t } from '../i18n.js';
-import { Download, FileText, Folder, FolderPlus, RefreshCw, Save, Trash2, Upload, X } from 'lucide-preact';
+import {useEffect, useState} from 'preact/hooks';
+import {api, base, fileText} from '../api.js';
+import {ConfirmButton, ErrorNote} from './ui.jsx';
+import {act, bytes} from '../util.js';
+import {t} from '../i18n.js';
+import {Download, FileText, Folder, FolderPlus, RefreshCw, Save, Trash2, Upload, X} from 'lucide-preact';
 
 const EDITABLE_BYTES = 1024 * 1024;
 const TEXT = /\.(ya?ml|json|properties|txt|log|md|toml|cfg|conf|ini|xml|sh|bat|js|lang|csv|html|css|php|lua)$/i;

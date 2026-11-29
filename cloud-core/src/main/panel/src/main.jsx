@@ -1,13 +1,13 @@
-import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
-import { api } from './api.js';
-import { useRoute } from './router.js';
-import { Login } from './pages/Login.jsx';
-import { Shell } from './components/Shell.jsx';
-import { Toasts } from './components/ui.jsx';
-import { pages, NotFound } from './pages/index.js';
+import {render} from 'preact';
+import {useEffect, useState} from 'preact/hooks';
+import {api} from './api.js';
+import {useRoute} from './router.js';
+import {Login} from './pages/Login.jsx';
+import {Shell} from './components/Shell.jsx';
+import {Toasts} from './components/ui.jsx';
+import {NotFound, pages} from './pages/index.js';
 import './style.css';
-import { t } from './i18n.js';
+import {t} from './i18n.js';
 
 function App() {
   const [session, setSession] = useState(undefined); // undefined = loading, null = logged out

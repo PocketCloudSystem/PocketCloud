@@ -1,8 +1,8 @@
-import { api } from '../api.js';
-import { act, bytes, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { ConfirmButton } from './ui.jsx';
-import { Camera, History, Loader } from 'lucide-preact';
+import {api} from '../api.js';
+import {act, bytes, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {ConfirmButton} from './ui.jsx';
+import {Camera, History, Loader} from 'lucide-preact';
 
 /** Snapshots of a static server: create one, restore one (stops and restarts the server). */
 export function Snapshots({ path }) {

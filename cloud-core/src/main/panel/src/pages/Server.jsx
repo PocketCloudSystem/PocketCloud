@@ -1,12 +1,12 @@
-import { api } from '../api.js';
-import { Console } from '../components/Console.jsx';
-import { FileBrowser } from '../components/FileBrowser.jsx';
-import { Snapshots } from '../components/Snapshots.jsx';
-import { Badge, ConfirmButton, ErrorNote, Meter } from '../components/ui.jsx';
-import { navigate } from '../router.js';
-import { act, bytes, duration, pct, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { ArrowLeft, Power, Save, Square } from 'lucide-preact';
+import {api} from '../api.js';
+import {Console} from '../components/Console.jsx';
+import {FileBrowser} from '../components/FileBrowser.jsx';
+import {Snapshots} from '../components/Snapshots.jsx';
+import {Badge, ConfirmButton, ErrorNote, Meter} from '../components/ui.jsx';
+import {navigate} from '../router.js';
+import {act, bytes, duration, pct, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {ArrowLeft, Power, Save, Square} from 'lucide-preact';
 
 export function Server({ name }) {
   const path = `/v1/servers/${encodeURIComponent(name)}`;

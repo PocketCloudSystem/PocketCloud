@@ -1,6 +1,6 @@
-import { api } from '../api.js';
-import { Console } from '../components/Console.jsx';
-import { t } from '../i18n.js';
+import {api} from '../api.js';
+import {Console} from '../components/Console.jsx';
+import {t} from '../i18n.js';
 
 export function CloudConsole({ session }) {
   return (

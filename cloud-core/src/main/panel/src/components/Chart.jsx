@@ -1,5 +1,5 @@
-import { useRef, useState } from 'preact/hooks';
-import { t } from '../i18n.js';
+import {useRef, useState} from 'preact/hooks';
+import {t} from '../i18n.js';
 
 const W = 600, H = 180, PAD = { l: 56, r: 8, t: 10, b: 24 };
 

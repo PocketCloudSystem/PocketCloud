@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
-import { Languages, LoaderCircle, LogIn } from 'lucide-preact';
-import { api } from '../api.js';
-import { lang, setLang, t } from '../i18n.js';
+import {useState} from 'preact/hooks';
+import {Languages, LoaderCircle, LogIn} from 'lucide-preact';
+import {api} from '../api.js';
+import {lang, setLang, t} from '../i18n.js';
 
 export function Login({ onLogin }) {
   const [user, setUser] = useState('');

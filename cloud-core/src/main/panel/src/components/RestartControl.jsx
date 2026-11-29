@@ -1,8 +1,8 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Megaphone, RotateCw, X } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Megaphone, RotateCw, X} from 'lucide-preact';
 
 const CHOICES = [0, 60, 300, 600, 900, 1800];
 const label = (s) => (s === 0 ? t('now') : t('in {n} min', { n: s / 60 }));

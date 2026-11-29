@@ -1,8 +1,8 @@
-import { api } from '../api.js';
-import { Badge, ConfirmButton, ErrorNote, Loading, Meter } from '../components/ui.jsx';
-import { act, duration, pct, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { LogIn, LogOut } from 'lucide-preact';
+import {api} from '../api.js';
+import {Badge, ConfirmButton, ErrorNote, Loading, Meter} from '../components/ui.jsx';
+import {act, duration, pct, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {LogIn, LogOut} from 'lucide-preact';
 
 export function Nodes() {
   const nodes = usePoll(() => api('/v1/nodes'), 3000);

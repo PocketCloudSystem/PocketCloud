@@ -1,5 +1,7 @@
 package de.pocketcloud.cloud.http.route.v1.player;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.pocketcloud.api.component.player.ICloudPlayer;
 import de.pocketcloud.api.component.server.ICloudServer;
@@ -12,8 +14,6 @@ import de.pocketcloud.cloud.http.io.HttpResponse;
 import de.pocketcloud.cloud.http.util.HttpUtils;
 import de.pocketcloud.cloud.util.PlayerHistory;
 import de.pocketcloud.shared.network.packet.type.TextType;
-import com.google.gson.Gson;
-import com.google.gson.JsonArray;
 
 @ApiVersion(1)
 public final class PlayerRoutes {

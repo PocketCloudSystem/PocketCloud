@@ -1,8 +1,8 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { FileBrowser } from '../components/FileBrowser.jsx';
-import { usePoll } from '../util.js';
-import { t } from '../i18n.js';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {FileBrowser} from '../components/FileBrowser.jsx';
+import {usePoll} from '../util.js';
+import {t} from '../i18n.js';
 
 export function Crashes({ session }) {
   const nodes = usePoll(() => (session.clustered ? api('/v1/nodes') : null), 30000);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import {useEffect, useState} from 'preact/hooks';
 
 // hash routing: the cloud only serves index.html at <prefix>/panel/, and reloads keep working
 const current = () => location.hash.replace(/^#/, '') || '/';

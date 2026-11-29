@@ -1,12 +1,11 @@
 package de.pocketcloud.cloud.console.command.impl;
 
-import de.pocketcloud.cloud.console.command.parameter.def.SuggestingParameter;
 import de.pocketcloud.cloud.backup.BackupService;
 import de.pocketcloud.cloud.console.command.Command;
 import de.pocketcloud.cloud.console.command.ctx.CommandContext;
 import de.pocketcloud.cloud.console.command.desc.CommandDescription;
 import de.pocketcloud.cloud.console.command.flag.CommandFlag;
-import de.pocketcloud.cloud.console.command.parameter.def.StringParameter;
+import de.pocketcloud.cloud.console.command.parameter.def.SuggestingParameter;
 import de.pocketcloud.cloud.console.command.sender.CommandSender;
 import de.pocketcloud.cloud.console.command.sub.SubCommand;
 

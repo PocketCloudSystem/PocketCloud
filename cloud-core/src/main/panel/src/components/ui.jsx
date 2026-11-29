@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
-import { useToasts } from '../util.js';
-import { t } from '../i18n.js';
+import {useEffect, useState} from 'preact/hooks';
+import {useToasts} from '../util.js';
+import {t} from '../i18n.js';
 
 export function Stat({ label, value, sub, icon: Icon }) {
   return (

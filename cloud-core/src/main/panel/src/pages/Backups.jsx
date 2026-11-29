@@ -1,8 +1,8 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { ConfirmButton, ErrorNote, Loading } from '../components/ui.jsx';
-import { act, bytes, usePoll } from '../util.js';
-import { t } from '../i18n.js';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {ConfirmButton, ErrorNote, Loading} from '../components/ui.jsx';
+import {act, bytes, usePoll} from '../util.js';
+import {t} from '../i18n.js';
 
 export function Backups({ session }) {
   const backups = usePoll(() => api('/v1/backups'), 15000);

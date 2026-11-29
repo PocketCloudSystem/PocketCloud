@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { Pencil, Plus, Save, Trash2 } from 'lucide-preact';
-import { api } from '../api.js';
-import { ConfirmButton, ErrorNote, Loading } from '../components/ui.jsx';
-import { t } from '../i18n.js';
-import { act, usePoll } from '../util.js';
+import {useState} from 'preact/hooks';
+import {Pencil, Plus, Save, Trash2} from 'lucide-preact';
+import {api} from '../api.js';
+import {ConfirmButton, ErrorNote, Loading} from '../components/ui.jsx';
+import {t} from '../i18n.js';
+import {act, usePoll} from '../util.js';
 
 const ROLE_HINTS = {
   admin: 'everything, incl. users, nodes, backups, schedules, plugins and the cloud console',

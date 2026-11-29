@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { ErrorNote, Loading, Stat } from '../components/ui.jsx';
-import { duration, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Clock, Crown, TrendingUp, Users as UsersIcon } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {ErrorNote, Loading, Stat} from '../components/ui.jsx';
+import {duration, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Clock, Crown, TrendingUp, Users as UsersIcon} from 'lucide-preact';
 
 const RANGES = [1, 7, 30];
 // the server counts hours in UTC; shift them to the browser's time zone

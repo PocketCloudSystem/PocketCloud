@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { ErrorNote } from '../components/ui.jsx';
-import { act, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Plus } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {ErrorNote} from '../components/ui.jsx';
+import {act, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {Plus} from 'lucide-preact';
 
 export function Maintenance() {
   const list = usePoll(() => api('/v1/maintenance'), 10000);

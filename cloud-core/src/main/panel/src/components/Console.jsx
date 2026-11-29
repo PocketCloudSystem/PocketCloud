@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { events } from '../api.js';
-import { toast } from '../util.js';
-import { t } from '../i18n.js';
-import { Send } from 'lucide-preact';
+import {useEffect, useRef, useState} from 'preact/hooks';
+import {events} from '../api.js';
+import {toast} from '../util.js';
+import {t} from '../i18n.js';
+import {Send} from 'lucide-preact';
 
 const MAX_LINES = 2000;
 const COLORS = {

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { t } from './i18n.js';
+import {useEffect, useRef, useState} from 'preact/hooks';
+import {t} from './i18n.js';
 
 /** Calls fn now and every ms; returns { data, error, reload }. */
 export function usePoll(fn, ms, deps = []) {

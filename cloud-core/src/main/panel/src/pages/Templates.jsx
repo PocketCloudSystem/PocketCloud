@@ -1,10 +1,10 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { Badge, ErrorNote, Loading } from '../components/ui.jsx';
-import { usePoll } from '../util.js';
-import { TemplateWizard } from '../components/TemplateWizard.jsx';
-import { t } from '../i18n.js';
-import { Plus } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {Badge, ErrorNote, Loading} from '../components/ui.jsx';
+import {usePoll} from '../util.js';
+import {TemplateWizard} from '../components/TemplateWizard.jsx';
+import {t} from '../i18n.js';
+import {Plus} from 'lucide-preact';
 
 export function Templates() {
   const templates = usePoll(() => api('/v1/templates'), 5000);

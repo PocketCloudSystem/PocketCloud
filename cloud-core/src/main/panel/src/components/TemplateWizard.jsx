@@ -1,9 +1,19 @@
-import { useState } from 'preact/hooks';
-import { api } from '../api.js';
-import { navigate } from '../router.js';
-import { act, bytes, usePoll } from '../util.js';
-import { t } from '../i18n.js';
-import { Check, ChevronLeft, ChevronRight, Gamepad2, Home, Map as MapIcon, Network, Puzzle, Sparkles } from 'lucide-preact';
+import {useState} from 'preact/hooks';
+import {api} from '../api.js';
+import {navigate} from '../router.js';
+import {act, bytes, usePoll} from '../util.js';
+import {t} from '../i18n.js';
+import {
+    Check,
+    ChevronLeft,
+    ChevronRight,
+    Gamepad2,
+    Home,
+    Map as MapIcon,
+    Network,
+    Puzzle,
+    Sparkles
+} from 'lucide-preact';
 
 /** Ready-made settings; everything else keeps the cloud's defaults and can be changed on the template page later. */
 const PRESETS = [

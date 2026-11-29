@@ -1,9 +1,9 @@
-import { useState } from 'preact/hooks';
-import { KeyRound, Languages, LogOut, Menu, Moon, Sun } from 'lucide-preact';
-import { api } from '../api.js';
-import { pages } from '../pages/index.js';
-import { lang, setLang, setTheme, t, theme } from '../i18n.js';
-import { act } from '../util.js';
+import {useState} from 'preact/hooks';
+import {KeyRound, Languages, LogOut, Menu, Moon, Sun} from 'lucide-preact';
+import {api} from '../api.js';
+import {pages} from '../pages/index.js';
+import {lang, setLang, setTheme, t, theme} from '../i18n.js';
+import {act} from '../util.js';
 
 function PasswordForm({ onDone }) {
   const [current, setCurrent] = useState('');
