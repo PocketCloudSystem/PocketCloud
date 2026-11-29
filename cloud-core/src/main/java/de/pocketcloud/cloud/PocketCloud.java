@@ -72,6 +72,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
+import de.pocketcloud.cloud.backup.BackupService;
+import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
+import de.pocketcloud.cloud.scheduler.CommandScheduler;
+import de.pocketcloud.cloud.util.CloudMetrics;
 
 @Getter
 @Accessors(fluent = true)
@@ -118,7 +122,7 @@ public final class PocketCloud implements CloudAPI {
         }
 
         System.out.println("Cleaning tmp/ folder...");
-        de.pocketcloud.cloud.cluster.recovery.ServerRecovery.cleanTmpFolder();
+        ServerRecovery.cleanTmpFolder();
 
         System.out.println("Checking for previous used versions...");
 
@@ -300,9 +304,9 @@ public final class PocketCloud implements CloudAPI {
         CloudLogger.get().info("§bCloud §rhas been §astarted§r. §8(§rTook §b{}s§8)", NumberUtils.formatNumber(result.duration() / 1000, 3));
         startTime = Instant.now();
         new CloudReadyEvent(startTime).call();
-        de.pocketcloud.cloud.backup.BackupService.startSchedule();
-        de.pocketcloud.cloud.scheduler.CommandScheduler.start();
-        de.pocketcloud.cloud.util.CloudMetrics.start();
+        BackupService.startSchedule();
+        CommandScheduler.start();
+        CloudMetrics.start();
 
         ticker().tick();
     }
@@ -436,9 +440,9 @@ public final class PocketCloud implements CloudAPI {
         network().close();
         httpServer().close();
         loader().unloadAll();
-        de.pocketcloud.cloud.backup.BackupService.stopSchedule();
-        de.pocketcloud.cloud.scheduler.CommandScheduler.stop();
-        de.pocketcloud.cloud.util.CloudMetrics.stop();
+        BackupService.stopSchedule();
+        CommandScheduler.stop();
+        CloudMetrics.stop();
         cluster().close();
 
         if (config().writeTimingsOnShutdown()) {

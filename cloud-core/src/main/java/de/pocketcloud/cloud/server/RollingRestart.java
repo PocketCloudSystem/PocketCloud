@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import de.pocketcloud.api.component.player.ICloudPlayer;
 
 /**
  * Restarts the servers of a template one after another, so the template never runs with fewer servers:
@@ -114,7 +115,7 @@ public final class RollingRestart {
         return false;
     }
 
-    private static boolean onTemplate(de.pocketcloud.api.component.player.ICloudPlayer player, String template) {
+    private static boolean onTemplate(ICloudPlayer player, String template) {
         return player.currentServer().map(s -> template.equals(s.templateName())).orElse(false)
                 || player.currentProxy().map(s -> template.equals(s.templateName())).orElse(false);
     }

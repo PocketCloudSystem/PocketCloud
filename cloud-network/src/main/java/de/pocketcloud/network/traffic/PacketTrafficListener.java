@@ -3,6 +3,7 @@ package de.pocketcloud.network.traffic;
 import de.pocketcloud.api.network.packet.Packet;
 import io.netty.channel.Channel;
 import org.jetbrains.annotations.Nullable;
+import de.pocketcloud.api.network.traffic.TrafficDirection;
 
 public interface PacketTrafficListener {
 
@@ -14,7 +15,7 @@ public interface PacketTrafficListener {
 
     default void onUnknownPacket(Channel address, byte[] payload, int length) {}
 
-    default void onTooLargePacket(Channel address, @Nullable Packet packet, int length, de.pocketcloud.api.network.traffic.TrafficDirection direction) {}
+    default void onTooLargePacket(Channel address, @Nullable Packet packet, int length, TrafficDirection direction) {}
 
     PacketTrafficListener NOOP = new PacketTrafficListener() {
 

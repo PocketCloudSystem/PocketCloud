@@ -29,6 +29,8 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.locks.Lock;
 import java.util.function.Function;
+import de.pocketcloud.api.component.template.ITemplate;
+import java.util.function.Consumer;
 
 /**
  * Template replication (cluster spec, "Template-Replikation").
@@ -1571,7 +1573,7 @@ public final class TemplateReplicator implements ClusterModule {
     }
 
     /** {@code template history}: local on the head, forwarded otherwise. */
-    public void history(SyncUnit unit, java.util.function.Consumer<List<String>> output) {
+    public void history(SyncUnit unit, Consumer<List<String>> output) {
         if (isHead()) {
             output.accept(historyLines(unit));
             return;
@@ -1580,7 +1582,7 @@ public final class TemplateReplicator implements ClusterModule {
     }
 
     /** {@code template rollback}: runs on the head. */
-    public void rollback(SyncUnit unit, long version, java.util.function.Consumer<List<String>> output) {
+    public void rollback(SyncUnit unit, long version, Consumer<List<String>> output) {
         if (isHead()) {
             output.accept(List.of("Rolling back §b" + unit.display() + " §rto version §b" + version + "§r..."));
             submit(() -> rollback(unit, version, cluster.nodeName()));
@@ -1589,7 +1591,7 @@ public final class TemplateReplicator implements ClusterModule {
         forward(new NodeTemplateAdminPacket("rollback", unit.id(), version), output);
     }
 
-    private void forward(NodeTemplateAdminPacket packet, java.util.function.Consumer<List<String>> output) {
+    private void forward(NodeTemplateAdminPacket packet, Consumer<List<String>> output) {
         String head = knownHead;
         if (head == null || !headConnected()) {
             output.accept(List.of("§cThere is no head right now."));
@@ -1659,7 +1661,7 @@ public final class TemplateReplicator implements ClusterModule {
      * Head (node selection): whether a node reported that the sync of a unit of the template is paused there and its
      * copy is not the current version, so a start there would be rejected.
      */
-    public static boolean pausedBehind(Map<String, Object> peerStats, de.pocketcloud.api.component.template.ITemplate template) {
+    public static boolean pausedBehind(Map<String, Object> peerStats, ITemplate template) {
         if (peerStats == null || !(peerStats.get(STAT_PAUSED_BEHIND) instanceof Collection<?> behind) || behind.isEmpty()) return false;
         for (SyncUnit unit : unitsOf(template)) if (behind.contains(unit.id())) return true;
         return false;
@@ -1770,7 +1772,7 @@ public final class TemplateReplicator implements ClusterModule {
 
 
     /** Units a server of the template is built from: the template, the global folder of its type and its groups. */
-    public static List<SyncUnit> unitsOf(de.pocketcloud.api.component.template.ITemplate template) {
+    public static List<SyncUnit> unitsOf(ITemplate template) {
         List<SyncUnit> units = new ArrayList<>();
         units.add(new SyncUnit("templates/" + template.name()));
         units.add(new SyncUnit("templates/global/" + template.templateType().name().toLowerCase()));
@@ -1786,7 +1788,7 @@ public final class TemplateReplicator implements ClusterModule {
      * so a start right after an edit uses the edited files. Resolves with an empty map if this node does not
      * (yet) serve versions.
      */
-    public CompletableFuture<Map<String, Object>> expectedVersions(de.pocketcloud.api.component.template.ITemplate template) {
+    public CompletableFuture<Map<String, Object>> expectedVersions(ITemplate template) {
         CompletableFuture<Map<String, Object>> future = new CompletableFuture<>();
         if (!running || !isHead() || !headReady) {
             future.complete(Map.of());

@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.time.LocalTime;
+import java.time.ZoneId;
 
 /**
  * Recovery after node failures.
@@ -419,7 +421,7 @@ public final class ServerRecovery implements ClusterModule {
         CloudServer existing = (CloudServer) PocketCloud.instance().servers().get(record.name).orElse(null);
         if (existing != null) return "the name belongs to the server on " + nodeOf(existing);
         WrittenOffList.Entry entry = writtenOff.get(record.uuid);
-        return entry == null ? "it was replaced in the meantime" : "it was replaced at " + java.time.LocalTime.ofInstant(Instant.ofEpochMilli(entry.time()), java.time.ZoneId.systemDefault()).withNano(0) + " while " + entry.node() + " was gone";
+        return entry == null ? "it was replaced in the meantime" : "it was replaced at " + LocalTime.ofInstant(Instant.ofEpochMilli(entry.time()), ZoneId.systemDefault()).withNano(0) + " while " + entry.node() + " was gone";
     }
 
     // ------------------------------------------------------------------ persistence

@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Set;
+import de.pocketcloud.cloud.cluster.sync.SyncUnit;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 
 /**
  * {@link TemplateStorage} on the local file system ({@code templates/}, {@code groups/}).
@@ -75,8 +77,8 @@ public final class LocalTemplateStorage implements TemplateStorage {
 
     /** While the template sync of the folder is paused on this node, servers get the last distributed version. */
     private static boolean pausedSnapshot(String unit, Path target, Set<String> excludes) throws IOException {
-        var replicator = de.pocketcloud.cloud.cluster.sync.TemplateReplicator.get();
-        return replicator.isPresent() && replicator.get().copyPausedSnapshot(new de.pocketcloud.cloud.cluster.sync.SyncUnit(unit), target, excludes);
+        var replicator = TemplateReplicator.get();
+        return replicator.isPresent() && replicator.get().copyPausedSnapshot(new SyncUnit(unit), target, excludes);
     }
 
     @Override

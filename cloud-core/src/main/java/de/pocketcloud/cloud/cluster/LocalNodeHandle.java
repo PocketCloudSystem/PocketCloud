@@ -30,6 +30,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import static de.pocketcloud.common.util.FileUtils.IO_EXECUTOR;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
+import de.pocketcloud.cloud.server.util.ServerSnapshots;
 
 /**
  * The node of the machine this cloud process runs on.
@@ -68,7 +70,7 @@ public final class LocalNodeHandle implements NodeHandle {
     @Override
     public Promise<Void> prepare(CloudServer server) {
         return Promise.runAsync(() -> {
-            de.pocketcloud.cloud.server.util.ServerSnapshots.awaitRestore(server.name());
+            ServerSnapshots.awaitRestore(server.name());
             Path logFileLocation = server.logFilePath();
             if (Files.exists(logFileLocation)) {
                 try {
@@ -179,7 +181,7 @@ public final class LocalNodeHandle implements NodeHandle {
 
     @Override
     public Promise<Void> saveFiles(CloudServer server) {
-        de.pocketcloud.cloud.cluster.sync.TemplateReplicator.get().ifPresent(r -> r.noteSave(server.templateName(), server.name()));
+        TemplateReplicator.get().ifPresent(r -> r.noteSave(server.templateName(), server.name()));
         return Promise.supplyAsync(() -> {
             for (String file : server.template().serverSoftware().config().savableFiles()) {
                 Path filePath = server.path().resolve(file);

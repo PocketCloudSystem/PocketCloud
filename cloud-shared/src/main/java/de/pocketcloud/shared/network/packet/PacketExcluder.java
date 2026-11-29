@@ -11,6 +11,7 @@ import de.pocketcloud.api.template.TemplateType;
 import io.netty.channel.Channel;
 
 import java.util.function.Predicate;
+import de.pocketcloud.api.server.VerificationStatus;
 
 public final class PacketExcluder {
 
@@ -69,7 +70,7 @@ public final class PacketExcluder {
         return this;
     }
 
-    public PacketExcluder verificationStatus(de.pocketcloud.api.server.VerificationStatus verificationStatus) {
+    public PacketExcluder verificationStatus(VerificationStatus verificationStatus) {
         predicate = predicate.or(target -> target instanceof ICloudServer s && s.verificationStatus().equals(verificationStatus));
         return this;
     }

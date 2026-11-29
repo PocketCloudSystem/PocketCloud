@@ -77,7 +77,7 @@ public final class PacketSerializer {
             String givenKey = givenKeyValue.toString();
 
             // constant time: the key must not leak through how fast a wrong one is refused
-            if (authenticationKey == null || !java.security.MessageDigest.isEqual(givenKey.getBytes(java.nio.charset.StandardCharsets.UTF_8), authenticationKey.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+            if (authenticationKey == null || !MessageDigest.isEqual(givenKey.getBytes(StandardCharsets.UTF_8), authenticationKey.getBytes(StandardCharsets.UTF_8)))
                 throw new PacketException("Received packet does not contain a valid authentication key");
 
             var packet = packetResolver.apply(packetName);

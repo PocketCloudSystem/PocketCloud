@@ -34,6 +34,7 @@ import java.net.InetSocketAddress;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.concurrent.TimeUnit;
+import io.netty.handler.codec.DecoderException;
 
 /**
  * TLS server and client for node-to-node connections. Uses the packet codec of cloud-network
@@ -217,7 +218,7 @@ public final class ClusterNetwork {
 
         @Override
         public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-            if (!(cause instanceof io.netty.handler.codec.DecoderException && cause.getCause() instanceof javax.net.ssl.SSLException)) {
+            if (!(cause instanceof DecoderException && cause.getCause() instanceof SSLException)) {
                 CloudLogger.get().debug("Cluster connection {} closed: {}", ctx.channel().remoteAddress(), cause.getMessage());
             }
             ctx.close();

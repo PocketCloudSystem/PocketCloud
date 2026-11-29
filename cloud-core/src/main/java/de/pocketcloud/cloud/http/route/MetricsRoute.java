@@ -17,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Prometheus text format, the whole cluster as seen by the answering node (same Bearer auth as the API).
@@ -93,7 +94,7 @@ public final class MetricsRoute {
         gauge(out, "pocketcloud_players_total", "Online players of the cluster");
         sample(out, "pocketcloud_players_total", playersTotal);
 
-        response.bytes("text/plain; version=0.0.4", out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        response.bytes("text/plain; version=0.0.4", out.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private static void gauge(StringBuilder out, String name, String help) {

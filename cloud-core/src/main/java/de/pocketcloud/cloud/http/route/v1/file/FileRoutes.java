@@ -17,6 +17,8 @@ import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
 import java.util.stream.Stream;
+import de.pocketcloud.cloud.template.Template;
+import java.util.Set;
 
 /**
  * Files of templates (read/write, replicated in a cluster like any local change), of running servers (read only,
@@ -26,7 +28,7 @@ import java.util.stream.Stream;
 public final class FileRoutes {
 
     /** Written by the cloud into every server folder; holds the cloud network key, so it never leaves the node. */
-    private static final java.util.Set<String> SECRET = java.util.Set.of(".env");
+    private static final Set<String> SECRET = Set.of(".env");
 
     /** Bigger files are not served or accepted (the HTTP server aggregates at most 10 MB per request). */
     private static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
@@ -161,7 +163,7 @@ public final class FileRoutes {
 
     private static Path templateRoot(String name) {
         var template = PocketCloud.instance().templates().get(name).orElseThrow(() -> new HttpException(404, "Template not found."));
-        return ((de.pocketcloud.cloud.template.Template) template).path().toAbsolutePath().normalize();
+        return ((Template) template).path().toAbsolutePath().normalize();
     }
 
     /** Resolves a client path inside root; anything leaving it (.., absolute paths, symlinks) is refused. */

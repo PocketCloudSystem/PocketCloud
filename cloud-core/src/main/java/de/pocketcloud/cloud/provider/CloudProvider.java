@@ -10,6 +10,7 @@ import de.pocketcloud.common.concurrent.Promise;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import de.pocketcloud.cloud.cluster.data.ClusterDataProvider;
 
 public abstract class CloudProvider {
 
@@ -66,7 +67,7 @@ public abstract class CloudProvider {
                 .<CloudProvider>map(redis -> new CloudRedisProvider(persistent, redis))
                 .orElse(persistent);
         // Outermost: sends writes of non-head nodes to the head and tells all nodes about the head's writes.
-        current = new de.pocketcloud.cloud.cluster.data.ClusterDataProvider(cached);
+        current = new ClusterDataProvider(cached);
     }
 
     /** The provider this one wraps, or null for a persistent provider (JSON, MySQL). */
@@ -82,13 +83,13 @@ public abstract class CloudProvider {
     }
 
     /** The Redis cache layer, if Redis is enabled. */
-    public static java.util.Optional<CloudRedisProvider> redis() {
+    public static Optional<CloudRedisProvider> redis() {
         CloudProvider provider = current();
         while (provider != null) {
-            if (provider instanceof CloudRedisProvider redis) return java.util.Optional.of(redis);
+            if (provider instanceof CloudRedisProvider redis) return Optional.of(redis);
             provider = provider.wrapped();
         }
-        return java.util.Optional.empty();
+        return Optional.empty();
     }
 
     public static CloudProvider current() {

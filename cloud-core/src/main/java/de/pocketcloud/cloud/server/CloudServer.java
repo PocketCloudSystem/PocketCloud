@@ -75,6 +75,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.*;
+import com.google.gson.reflect.TypeToken;
+import de.pocketcloud.cloud.cluster.recovery.ServerRecovery;
 
 
 @Slf4j
@@ -165,9 +167,9 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     public Map<String, Object> writeForCluster() {
         Map<String, Object> document = new HashMap<>(write());
         document.put("node", node().name());
-        return de.pocketcloud.common.util.FileUtils.GSON.fromJson(
-                de.pocketcloud.common.util.FileUtils.GSON.toJson(document),
-                new com.google.gson.reflect.TypeToken<Map<String, Object>>() {}.getType());
+        return FileUtils.GSON.fromJson(
+                FileUtils.GSON.toJson(document),
+                new TypeToken<Map<String, Object>>() {}.getType());
     }
 
     /**
@@ -176,7 +178,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
     public static CloudServer fromCluster(Map<String, Object> document) {
         Map<String, Object> copy = new HashMap<>(document);
         Object node = copy.remove("node");
-        CloudServer server = de.pocketcloud.common.serialization.MapperUtils.fromMap(copy, CloudServer.class);
+        CloudServer server = MapperUtils.fromMap(copy, CloudServer.class);
         server.nodeName = node == null ? null : node.toString();
         return server;
     }
@@ -256,7 +258,7 @@ public final class CloudServer extends BaseCloudServer implements Tickable, Sync
                     "server-uuid", uuid.toString(),
                     "cloud-language", PocketCloud.instance().config().language(),
                     "server-timeout", template().settings().startupTimeout(),
-                    "network-reconnect-timeout", de.pocketcloud.cloud.cluster.recovery.ServerRecovery.reconnectTimeoutSeconds(),
+                    "network-reconnect-timeout", ServerRecovery.reconnectTimeoutSeconds(),
                     "cloud-path", System.getProperty("user.dir"),
                     "network-address", PocketCloud.instance().config().network().address(),
                     "network-port", PocketCloud.instance().config().network().port(),

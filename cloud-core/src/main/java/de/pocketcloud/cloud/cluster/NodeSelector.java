@@ -8,6 +8,7 @@ import de.pocketcloud.cloud.server.CloudServer;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 
 /**
  * Picks the node for a new server (head only), cluster spec "Node-Auswahl".
@@ -159,7 +160,7 @@ public final class NodeSelector {
                 rejected.put(name, "not in the template's nodes");
                 continue;
             }
-            if (!local && de.pocketcloud.cloud.cluster.sync.TemplateReplicator.pausedBehind(peer.stats(), template)) {
+            if (!local && TemplateReplicator.pausedBehind(peer.stats(), template)) {
                 rejected.put(name, "template sync paused there");
                 continue;
             }

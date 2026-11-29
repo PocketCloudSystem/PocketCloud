@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Stream;
+import java.util.function.Function;
 
 /**
  * The last {@value #KEEP} versions of every unit, in {@code template-history/<unit>/}. The head records them;
@@ -74,7 +75,7 @@ public final class TemplateHistory {
      *
      * @return false if a file changed since the manifest was made (hash mismatch)
      */
-    public boolean ensureBlobs(SyncUnit unit, Manifest manifest, java.util.function.Function<String, Path> livePath) throws IOException {
+    public boolean ensureBlobs(SyncUnit unit, Manifest manifest, Function<String, Path> livePath) throws IOException {
         Path blobs = unitDir(unit).resolve("blobs");
         Files.createDirectories(blobs);
         for (Manifest.Entry e : manifest.entries().values()) {

@@ -18,6 +18,7 @@ import de.pocketcloud.shared.network.packet.type.NotificationType;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import de.pocketcloud.cloud.server.CloudServer;
 
 public final class CloudPlayerManager implements IWritePlayerProvider {
 
@@ -34,7 +35,7 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
         boolean anyProxies = !PocketCloud.instance().servers().query(ServerSearchQuery.create().ofType(TemplateType.PROXY)).isEmpty();
         if (anyProxies && cloudPlayer.currentProxy().isEmpty()) {
             // not registered yet, so kick() would not find the player: tell the server it joined directly
-            cloudPlayer.currentServer().ifPresent(server -> ((de.pocketcloud.cloud.server.CloudServer) server)
+            cloudPlayer.currentServer().ifPresent(server -> ((CloudServer) server)
                     .sendPacket(PlayerKickPacket.create(cloudPlayer.name(), "Joined via sub-server instead of a proxy.", "Please do not join via sub-servers.")));
             CloudAPI.instance().events().call(new PlayerJoinFailedEvent(player, cloudPlayer.currentServer().orElse(null), "Joined via sub-server instead of a proxy."));
             return;
@@ -88,11 +89,11 @@ public final class CloudPlayerManager implements IWritePlayerProvider {
         String name = server.name();
         // A server of another node: that node removes (and notifies about) the players of its own proxies/servers.
         // Here only players of this node's proxies that were on that server are updated, nothing is announced twice.
-        boolean remote = server instanceof de.pocketcloud.cloud.server.CloudServer cs && cs.remote();
+        boolean remote = server instanceof CloudServer cs && cs.remote();
         for (CloudPlayer player : List.copyOf(players.values())) {
             if (remote) {
                 if (name.equals(player.currentServerName()) && !name.equals(player.currentProxyName())
-                        && player.currentProxy().map(p -> p instanceof de.pocketcloud.cloud.server.CloudServer proxy && !proxy.remote()).orElse(false)) {
+                        && player.currentProxy().map(p -> p instanceof CloudServer proxy && !proxy.remote()).orElse(false)) {
                     player.resetCurrentServer();
                 }
                 continue;

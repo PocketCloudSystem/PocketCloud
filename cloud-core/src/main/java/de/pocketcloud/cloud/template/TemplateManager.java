@@ -33,10 +33,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class TemplateManager implements Tickable, Loadable, IWriteTemplateProvider {
 
-    private final Map<String, Template> templates = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Template> templates = new ConcurrentHashMap<>();
 
     @Override
     public void load() {

@@ -22,6 +22,9 @@ import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.concurrent.CompletionException;
 
 @CommandDescription(name = "node", description = "Manage the nodes of the cluster", aliases = {"nodes", "cluster"})
 public final class NodeCommand extends Command implements TabComplete {
@@ -67,7 +70,7 @@ public final class NodeCommand extends Command implements TabComplete {
             module.renew(node, "node cert renew on " + cluster.nodeName()).whenComplete((message, error) -> {
                 if (error == null) sender.success(message);
                 else sender.error("Could not renew the certificate of §b{}§8: §c{}", node,
-                        (error instanceof java.util.concurrent.CompletionException && error.getCause() != null ? error.getCause() : error).getMessage());
+                        (error instanceof CompletionException && error.getCause() != null ? error.getCause() : error).getMessage());
             });
             return true;
         }
@@ -96,7 +99,7 @@ public final class NodeCommand extends Command implements TabComplete {
 
     private static String expiry(long notAfter, long now) {
         String left = CertificateModule.remaining(notAfter, now);
-        return (notAfter - now <= java.time.Duration.ofDays(30).toMillis() ? "§e" : "§a") + left + " left";
+        return (notAfter - now <= Duration.ofDays(30).toMillis() ? "§e" : "§a") + left + " left";
     }
 
     /**
@@ -124,7 +127,7 @@ public final class NodeCommand extends Command implements TabComplete {
     private static String cpu(Object value) {
         if (!(value instanceof Number n)) return "§7-";
         double cpu = n.doubleValue();
-        return (cpu >= NodeSelector.CPU_LIMIT ? "§c" : "§a") + String.format(java.util.Locale.ROOT, "%.0f%%", cpu);
+        return (cpu >= NodeSelector.CPU_LIMIT ? "§c" : "§a") + String.format(Locale.ROOT, "%.0f%%", cpu);
     }
 
     @Override
@@ -228,7 +231,7 @@ public final class NodeCommand extends Command implements TabComplete {
         try {
             String token = PocketCloud.instance().cluster().addNode(name, address, port);
             // The token contains the node's private key: never print it (the console output also goes to the log files).
-            java.nio.file.Path file = ClusterManager.writeJoinTokenFile(name, token);
+            Path file = ClusterManager.writeJoinTokenFile(name, token);
             sender.success("Node §b{} §rhas been §aadded§r.", name);
             sender.info("Join token§8: §b{} §8(§rcontains a private key, keep it secret§8)", file);
             sender.info("Copy it to the new node, start that node once with §bjava -jar pocketcloud.jar --join <path to {}>§r, then delete the file.", file.getFileName());

@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import de.pocketcloud.shared.logging.CloudLogLevelHelper;
+import de.pocketcloud.shared.notification.NotificationHelper;
 
 public final class NormalPacketHandler implements PacketListener {
 
@@ -51,7 +53,7 @@ public final class NormalPacketHandler implements PacketListener {
             CloudAPI.instance().events().call(new PlayerJoinFailedEvent(CloudAPI.instance().players().get(packet.getArgs().get("player").toString()).orElse(null), CloudAPI.instance().servers().get(packet.getArgs().get("server").toString()).orElse(null), packet.getArgs().get("reason").toString()));
         }
 
-        LanguageKey langKey = de.pocketcloud.shared.notification.NotificationHelper.toLangKey(packet.getNotificationType());
+        LanguageKey langKey = NotificationHelper.toLangKey(packet.getNotificationType());
         for (Map.Entry<String, Boolean> entry : LocalCache.get(NotificationListCache.class).getAll().entrySet()) {
             if (entry.getValue()) {
                 CloudAPI.instance().playerExecutor().sendMessage(entry.getKey(), langKey.translate(packet.getArgs()));
@@ -61,7 +63,7 @@ public final class NormalPacketHandler implements PacketListener {
 
     @PacketHandler(ConsoleLogPacket.class)
     public void handle(ConsoleLogPacket packet) {
-        CloudBridge.instance().logger().log(de.pocketcloud.shared.logging.CloudLogLevelHelper.toLogLevel(packet.getLogType()), packet.getMessage());
+        CloudBridge.instance().logger().log(CloudLogLevelHelper.toLogLevel(packet.getLogType()), packet.getMessage());
     }
 
     @PacketHandler(DisconnectPacket.class)

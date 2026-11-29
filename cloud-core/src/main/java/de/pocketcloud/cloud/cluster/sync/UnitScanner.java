@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.security.NoSuchAlgorithmException;
 
 /**
  * Builds manifests of local folders. Hashes are cached per file and only recomputed when size or
@@ -172,7 +173,7 @@ public final class UnitScanner {
             int read;
             while ((read = in.read(buffer)) > 0) digest.update(buffer, 0, read);
             return HexFormat.of().formatHex(digest.digest());
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }

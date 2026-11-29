@@ -36,6 +36,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import org.bouncycastle.operator.OperatorCreationException;
 
 /**
  * Cluster PKI: a private cluster CA signs one certificate per node (CN = node name).
@@ -278,7 +279,7 @@ public final class ClusterCertificates {
     private static ContentSigner signer(PrivateKey key) throws GeneralSecurityException {
         try {
             return new JcaContentSignerBuilder(SIGNATURE_ALGORITHM).build(key);
-        } catch (org.bouncycastle.operator.OperatorCreationException e) {
+        } catch (OperatorCreationException e) {
             throw new GeneralSecurityException(e);
         }
     }

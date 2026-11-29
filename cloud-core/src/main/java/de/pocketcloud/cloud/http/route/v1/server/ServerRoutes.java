@@ -17,6 +17,8 @@ import de.pocketcloud.cloud.server.CloudServer;
 import de.pocketcloud.cloud.server.util.ServerSnapshots;
 
 import java.util.Collection;
+import java.io.IOException;
+import java.nio.file.Files;
 
 @ApiVersion(1)
 public final class ServerRoutes {
@@ -131,11 +133,11 @@ public final class ServerRoutes {
             for (var zip : ServerSnapshots.list(server.name())) {
                 JsonObject json = new JsonObject();
                 json.addProperty("name", zip.getFileName().toString());
-                json.addProperty("size", java.nio.file.Files.size(zip));
-                json.addProperty("time", java.nio.file.Files.getLastModifiedTime(zip).toMillis());
+                json.addProperty("size", Files.size(zip));
+                json.addProperty("time", Files.getLastModifiedTime(zip).toMillis());
                 array.add(json);
             }
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new HttpException(500, "Could not list the snapshots: " + e.getMessage());
         }
         JsonObject json = new JsonObject();
@@ -167,7 +169,7 @@ public final class ServerRoutes {
             if (!ServerSnapshots.restore(server, snapshot)) throw new HttpException(409, "A snapshot of " + name + " is already being created or restored.");
         } catch (IllegalArgumentException e) {
             throw new HttpException(400, e.getMessage());
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             throw new HttpException(404, e.getMessage());
         }
         response.status(202);

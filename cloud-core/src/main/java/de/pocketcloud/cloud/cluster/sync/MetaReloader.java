@@ -13,6 +13,7 @@ import de.pocketcloud.cloud.template.group.ServerGroup;
 import de.pocketcloud.cloud.template.group.ServerGroupManager;
 
 import java.util.Objects;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 
 /**
  * After the JSON provider files (templates.json, groups.json) were replicated: re-reads them and brings
@@ -42,12 +43,12 @@ final class MetaReloader {
             for (Template fresh : loaded.values()) {
                 ITemplate existing = templates.get(fresh.name()).orElse(null);
                 if (existing == null) {
-                    if (de.pocketcloud.cloud.cluster.data.ClusterDataModule.announcedRecently(fresh.name())) continue;
+                    if (ClusterDataModule.announcedRecently(fresh.name())) continue;
                     templates.add(fresh);
                     fresh.syncOut();
                     CloudLogger.get().info("Template §b{} §rwas created on another node and is now available here.", fresh.name());
                 } else if (!Objects.equals(existing.write(), fresh.write())) {
-                    if (de.pocketcloud.cloud.cluster.data.ClusterDataModule.announcedRecently(fresh.name())) {
+                    if (ClusterDataModule.announcedRecently(fresh.name())) {
                         // The head announced a change of this template just now; this file may be older than it.
                         CloudLogger.get().debug("Keeping the settings of {} announced by the head (replicated file differs)", fresh.name());
                         continue;
@@ -59,7 +60,7 @@ final class MetaReloader {
             }
             for (ITemplate existing : templates.getAll()) {
                 if (loaded.containsKey(existing.name())) continue;
-                if (de.pocketcloud.cloud.cluster.data.ClusterDataModule.announcedRecently(existing.name())) continue;
+                if (ClusterDataModule.announcedRecently(existing.name())) continue;
                 if (!PocketCloud.instance().servers().query(ServerSearchQuery.create().ofTemplate(existing)).isEmpty()) continue;
                 templates.remove(existing);
                 if (existing instanceof Template t) t.markForRemoval().syncOut();

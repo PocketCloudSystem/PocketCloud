@@ -4,6 +4,8 @@ import de.pocketcloud.cloud.server.CloudServer;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * A server process this node started, as written to {@code storage/internal/cluster/local-servers.json}.
@@ -66,9 +68,9 @@ public final class LocalServerRecord {
      */
     boolean alive() {
         if (pid == null || !ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false)) return false;
-        java.nio.file.Path cwd = java.nio.file.Path.of("/proc", String.valueOf(pid), "cwd");
+        Path cwd = Path.of("/proc", String.valueOf(pid), "cwd");
         try {
-            String dir = java.nio.file.Files.readSymbolicLink(cwd).toString();
+            String dir = Files.readSymbolicLink(cwd).toString();
             return dir.contains(uuid) || dir.endsWith("/" + name);
         } catch (Exception e) {
             return true; // no procfs or no permission: trust the pid

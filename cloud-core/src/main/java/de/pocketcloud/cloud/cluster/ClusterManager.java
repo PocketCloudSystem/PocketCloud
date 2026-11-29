@@ -39,6 +39,19 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import de.pocketcloud.api.cluster.INodeProvider;
+import de.pocketcloud.api.server.ServerStatus;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
+import de.pocketcloud.cloud.cluster.logs.LogStreamModule;
+import de.pocketcloud.cloud.cluster.scheduling.SchedulingModule;
+import de.pocketcloud.cloud.cluster.security.CertificateModule;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
+import io.lettuce.core.ScriptOutputType;
+import java.io.IOException;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Entry point of the cluster layer.
@@ -74,9 +87,9 @@ public final class ClusterManager {
     /** Features on top of the node protocol. Add new modules here. */
     @Getter
     private final ServerRecovery recovery = new ServerRecovery();
-    private final List<ClusterModule> modules = List.of(new de.pocketcloud.cloud.cluster.sync.TemplateReplicator(), new NodeAlertModule(), new BridgeClusterModule(),
-            new de.pocketcloud.cloud.cluster.scheduling.SchedulingModule(), recovery, new de.pocketcloud.cloud.cluster.data.ClusterDataModule(),
-            new de.pocketcloud.cloud.cluster.logs.LogStreamModule(), new de.pocketcloud.cloud.cluster.security.CertificateModule());
+    private final List<ClusterModule> modules = List.of(new TemplateReplicator(), new NodeAlertModule(), new BridgeClusterModule(),
+            new SchedulingModule(), recovery, new ClusterDataModule(),
+            new LogStreamModule(), new CertificateModule());
     private final NodeSelector selector = new NodeSelector(this);
 
     private LocalNodeHandle localNode;
@@ -90,8 +103,8 @@ public final class ClusterManager {
     public void init() {
         NodeConfig config = nodeConfig();
         localNode = new LocalNodeHandle(config.name());
-        if (!PocketCloud.instance().services().getAll().containsKey(de.pocketcloud.api.cluster.INodeProvider.class)) {
-            PocketCloud.instance().services().register(de.pocketcloud.api.cluster.INodeProvider.class, new ClusterNodeProvider(this));
+        if (!PocketCloud.instance().services().getAll().containsKey(INodeProvider.class)) {
+            PocketCloud.instance().services().register(INodeProvider.class, new ClusterNodeProvider(this));
         }
         election = new HeadElection(this, directory.resolve("term.json"));
 
@@ -314,13 +327,13 @@ public final class ClusterManager {
     }
 
     /** Writes a join token to storage/internal/cluster/join-tokens/<node>.token, readable only by the owner. */
-    public static Path writeJoinTokenFile(String node, String token) throws java.io.IOException {
+    public static Path writeJoinTokenFile(String node, String token) throws IOException {
         Path dir = PocketCloudPaths.storage().internal().with("cluster").asPath().resolve("join-tokens");
         Files.createDirectories(dir);
         Path file = dir.resolve(node + ".token").toAbsolutePath();
         Files.writeString(file, token);
         try {
-            Files.setPosixFilePermissions(file, java.nio.file.attribute.PosixFilePermissions.fromString("rw-------"));
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
         } catch (UnsupportedOperationException ignored) {
         }
         return file;
@@ -693,7 +706,7 @@ public final class ClusterManager {
                             "redis.call('SET', KEYS[1], ARGV[1]) " +
                             "redis.call('HSET', KEYS[2], 'name', ARGV[2], 'term', ARGV[1], 'since', ARGV[3], 'cluster', ARGV[4]) " +
                             "return 'ok' end return 'newer:' .. cur",
-                    io.lettuce.core.ScriptOutputType.VALUE,
+                    ScriptOutputType.VALUE,
                     new String[]{connection.key("term"), connection.key("head")},
                     String.valueOf(term), nodeName(), String.valueOf(System.currentTimeMillis()), clusterId);
             if ("ok".equals(result)) return true;
@@ -859,13 +872,13 @@ public final class ClusterManager {
         cancelledStarts.values().removeIf(t -> now - t > 60_000);
         cancelledStarts.remove(name);
         // The node first makes sure it has the template version the head expects, then prepares the server.
-        de.pocketcloud.cloud.cluster.sync.TemplateReplicator.get()
+        TemplateReplicator.get()
                 .map(r -> r.ensureVersions(request.getVersions(), name, START_SYNC_TIMEOUT_MS))
-                .orElseGet(() -> java.util.concurrent.CompletableFuture.completedFuture(false))
+                .orElseGet(() -> CompletableFuture.completedFuture(false))
                 .whenComplete((_, error) -> {
                     if (error != null) {
-                        Throwable cause = error instanceof java.util.concurrent.CompletionException && error.getCause() != null ? error.getCause() : error;
-                        String reason = cause instanceof java.util.concurrent.TimeoutException ? "the template could not be synced within " + START_SYNC_TIMEOUT_MS / 1000 + " s" : cause.getMessage();
+                        Throwable cause = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+                        String reason = cause instanceof TimeoutException ? "the template could not be synced within " + START_SYNC_TIMEOUT_MS / 1000 + " s" : cause.getMessage();
                         CloudLogger.get().warn("Could not start §b{}§8: §c{}", name, reason);
                         respond(channel, request, new NodeStartServerResultPacket(false, reason, 0));
                         return;
@@ -905,7 +918,7 @@ public final class ClusterManager {
 
         if (packet.isFullReport()) {
             for (CloudServer known : servers.serversOfNode(from)) {
-                if (!reported.contains(known.name()) && !known.status().isStarting() && known.status() != de.pocketcloud.api.server.ServerStatus.PENDING
+                if (!reported.contains(known.name()) && !known.status().isStarting() && known.status() != ServerStatus.PENDING
                         && !recovery.isProtected(from, known.name())) {
                     servers.removeRemoteServer(known.name());
                 }
@@ -970,10 +983,10 @@ public final class ClusterManager {
         long term = election.term();
         var tmpl = PocketCloud.instance().templates().get(template).orElse(null);
         // The node must have the template version the head knows (spec: "stellt die Template-Version sicher").
-        de.pocketcloud.cloud.cluster.sync.TemplateReplicator.get()
+        TemplateReplicator.get()
                 .filter(_ -> tmpl != null)
                 .map(r -> r.expectedVersions(tmpl))
-                .orElseGet(() -> java.util.concurrent.CompletableFuture.completedFuture(Map.of()))
+                .orElseGet(() -> CompletableFuture.completedFuture(Map.of()))
                 .thenAccept(versions -> {
                     HeadStartServerPacket request = new HeadStartServerPacket(term, template, id, uuid.toString(), versions);
                     request.then(response -> {

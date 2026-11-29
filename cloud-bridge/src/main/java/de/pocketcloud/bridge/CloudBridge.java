@@ -33,6 +33,10 @@ import de.pocketcloud.shared.event.server.LocalServerReadyEvent;
 import de.pocketcloud.shared.network.packet.type.ServerDisconnectReason;
 import lombok.Getter;
 import lombok.experimental.Accessors;
+import de.pocketcloud.bridge.config.LocalServerConfig;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 @Getter
 @Accessors(fluent = true)
@@ -46,7 +50,7 @@ public final class CloudBridge implements CloudAPI {
     private volatile boolean shutdown = false;
     private volatile boolean reconnecting = false;
     private volatile long reconnectDeadline = 0;
-    private final java.util.concurrent.ScheduledExecutorService reconnectExecutor = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+    private final ScheduledExecutorService reconnectExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "PocketCloud-Reconnect");
         t.setDaemon(true);
         return t;
@@ -136,10 +140,10 @@ public final class CloudBridge implements CloudAPI {
             return;
         }
         reconnecting = true;
-        int timeout = environmentConfig() instanceof de.pocketcloud.bridge.config.LocalServerConfig c ? c.reconnectTimeout() : 60;
+        int timeout = environmentConfig() instanceof LocalServerConfig c ? c.reconnectTimeout() : 60;
         reconnectDeadline = System.currentTimeMillis() + timeout * 1000L;
         logger().warn("Connection to the cloud was lost, trying to reconnect for " + timeout + " seconds...");
-        reconnectExecutor.schedule(this::reconnectAttempt, 2, java.util.concurrent.TimeUnit.SECONDS);
+        reconnectExecutor.schedule(this::reconnectAttempt, 2, TimeUnit.SECONDS);
     }
 
     private void reconnectAttempt() {
@@ -179,7 +183,7 @@ public final class CloudBridge implements CloudAPI {
 
     private void scheduleNextAttempt() {
         if (shutdown) return;
-        reconnectExecutor.schedule(this::reconnectAttempt, 2, java.util.concurrent.TimeUnit.SECONDS);
+        reconnectExecutor.schedule(this::reconnectAttempt, 2, TimeUnit.SECONDS);
     }
 
     public boolean stopping() {
