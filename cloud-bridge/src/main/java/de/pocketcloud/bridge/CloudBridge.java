@@ -175,6 +175,8 @@ public final class CloudBridge implements CloudAPI {
                 LocalCache.get(RandomCache.class).add(RandomCache.KEY_LAST_KEEP_ALIVE, System.currentTimeMillis());
                 logger().info("Reconnected to the cloud and verified again.");
                 constructKeepAlive().sendPacket();
+                // a restarted cloud knows the servers again (recovery), but not their players
+                platformPlugin().startTask(() -> platformPlugin().resendPlayers(), 1, 0); // on the main thread
             } else {
                 logger().info("Cloud answered the reconnect with " + res.getVerificationStatus().name() + ", retrying...");
                 scheduleNextAttempt();

@@ -57,14 +57,18 @@ public final class PlayerListener implements Listener {
             return;
         }
 
-        PlayerConnectPacket.create(
+        connectPacket(player).sendPacket();
+    }
+
+    public static PlayerConnectPacket connectPacket(Player player) {
+        return PlayerConnectPacket.create(
                 player.getName(),
                 player.getAddress(),
                 player.getXUID(),
                 player.getUniqueId(),
                 player.getSession().getPeer().getCodec().getProtocolVersion(),
                 player.getSession().getPeer().getCodec().getMinecraftVersion()
-        ).sendPacket();
+        );
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)

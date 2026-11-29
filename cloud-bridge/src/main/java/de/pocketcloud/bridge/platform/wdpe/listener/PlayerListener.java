@@ -34,14 +34,18 @@ public final class PlayerListener {
             return;
         }
 
-        PlayerConnectPacket.create(
+        connectPacket(player).sendPacket();
+    }
+
+    public static PlayerConnectPacket connectPacket(ProxiedPlayer player) {
+        return PlayerConnectPacket.create(
                 player.getName(),
                 player.getAddress().getHostString(),
                 player.getXuid(),
                 player.getUniqueId(),
                 player.getProtocol().getProtocol(),
                 player.getProtocol().getMinecraftVersion()
-        ).sendPacket();
+        );
     }
 
     public static void handle(PlayerDisconnectedEvent event) {
