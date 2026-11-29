@@ -19,14 +19,11 @@ public final class CloudMetrics {
         BStatsConfiguration config = PocketCloud.instance().config().bStats();
         if (!config.enabled() || metrics != null) return;
         PocketCloud cloud = PocketCloud.instance();
-        // the service is registered on bStats as a "bukkit" plugin, like the PHP version did
+        // the service is registered on bStats as a "Server Implementation" (bstats.org/plugin/server-implementation/...)
         metrics = new MetricsBase(
-                "bukkit", config.serverUuid(), VersionInfo.METRICS_ID, true,
+                "server-implementation", config.serverUuid(), VersionInfo.METRICS_ID, true,
                 platform -> platform
                         .appendField("playerAmount", cloud.players().getAll().size())
-                        .appendField("onlineMode", 1)
-                        .appendField("bukkitVersion", VersionInfo.VERSION)
-                        .appendField("bukkitName", "PocketCloud")
                         .appendField("javaVersion", System.getProperty("java.version"))
                         .appendField("osName", System.getProperty("os.name"))
                         .appendField("osArch", System.getProperty("os.arch"))
