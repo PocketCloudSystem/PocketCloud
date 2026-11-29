@@ -38,6 +38,7 @@ Full documentation is available in the Wiki:
 👉 https://github.com/PocketCloudSystem/PocketCloud/wiki
 
 Running PocketCloud on several machines (cluster): see [docs/cluster](docs/cluster/README.md).
+HTTP API: [docs/http-api.md](docs/http-api.md). Web panel: [docs/web-panel.md](docs/web-panel.md).
 
 ---
 

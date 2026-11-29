@@ -9,7 +9,7 @@ The HTTP API runs on **every node** that has `enabled: true` in `http.yml`. A cl
 
 Authentication happens on the node the client talks to, with that node's `auth-key` (`http.yml`) (see
 [Security](security.md#http-api)). Paths below are shown without the route prefix (`/cloud/` by default), as in
-the [HTTP API documentation](../../http_api_docs.md).
+the [HTTP API documentation](../http-api.md).
 
 ## X-PocketCloud-Node
 
