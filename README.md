@@ -9,8 +9,8 @@ proxies from templates, starts more when players come and stops them when they l
 [![Release](https://img.shields.io/github/v/release/PocketCloudSystem/PocketCloud?filter=core-*&display_name=tag&include_prereleases&label=release)](https://github.com/PocketCloudSystem/PocketCloud/releases/tag/latest-core)
 [![Java 25](https://img.shields.io/badge/Java-25-orange?logo=openjdk&logoColor=white)](https://adoptium.net/)
 [![License](https://img.shields.io/github/license/PocketCloudSystem/PocketCloud)](LICENSE)
-[![bStats servers](https://img.shields.io/bstats/servers/28627?label=servers)](https://bstats.org/plugin/bukkit/PocketCloud/28627)
-[![bStats players](https://img.shields.io/bstats/players/28627?label=players)](https://bstats.org/plugin/bukkit/PocketCloud/28627)
+[![bStats servers](https://img.shields.io/bstats/servers/28627?label=servers)](https://bstats.org/plugin/server-implementation/PocketCloud/28627)
+[![bStats players](https://img.shields.io/bstats/players/28627?label=players)](https://bstats.org/plugin/server-implementation/PocketCloud/28627)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/3HbPEpaE3T)
 
 [Wiki](https://github.com/PocketCloudSystem/PocketCloud/wiki) ·
