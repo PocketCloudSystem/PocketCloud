@@ -28,6 +28,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
+import javax.net.ssl.SSLException;
 import java.net.SocketAddress;
 import java.util.concurrent.TimeUnit;
 
@@ -138,6 +139,13 @@ public final class HttpServer {
                                 @Override
                                 public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
                                     if (cause instanceof DecoderException de && de.getCause() instanceof NotSslRecordException) {
+                                        ctx.close();
+                                        return;
+                                    }
+
+                                    // a client that rejects the certificate (e.g. https://<ip> with a certificate for the domain): its problem, not ours
+                                    if (cause instanceof DecoderException de && de.getCause() instanceof SSLException ssl) {
+                                        CloudLogger.get().debug("TLS handshake with " + ctx.channel().remoteAddress() + " failed: " + ssl.getMessage());
                                         ctx.close();
                                         return;
                                     }
