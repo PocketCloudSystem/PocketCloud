@@ -416,7 +416,7 @@ public final class ClusterManager {
                 peer.state(hb.getState());
                 peer.stats(hb.getStats());
                 adoptMembers(hb.getMembers());
-                election.observe(hb.getTerm(), hb.getHead());
+                election.observe(from, hb.getTerm(), hb.getHead());
                 for (ClusterModule module : modules) module.onHeartbeat(from, hb.getStats());
             }
             case HeadClaimPacket claim -> respond(channel, claim, election.onClaim(from, claim));
@@ -499,7 +499,7 @@ public final class ClusterManager {
         network.send(channel, fullReport());
         for (ClusterModule module : modules) module.onPeerConnected(id.name());
 
-        election.observe(id.term(), id.head());
+        election.observe(id.name(), id.term(), id.head());
     }
 
     public void onDisconnected(Channel channel) {

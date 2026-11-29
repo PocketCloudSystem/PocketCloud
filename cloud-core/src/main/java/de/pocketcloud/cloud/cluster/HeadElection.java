@@ -215,9 +215,15 @@ public final class HeadElection {
     }
 
     /** Term and head as seen by another node (hello, heartbeat). */
-    public synchronized void observe(long peerTerm, String peerHead) {
+    public synchronized void observe(String from, long peerTerm, String peerHead) {
         if (peerHead == null || peerHead.isEmpty()) {
             if (peerTerm > term) adoptTerm(peerTerm, null);
+            else if (from.equals(head) && peerTerm >= term) {
+                // our head restarted or stepped down and no longer claims it; without this, nobody would claim
+                // (we keep following it while it is alive, and it only claims again if it is the oldest node)
+                CloudLogger.get().info("§b{} §ris §cno longer §rthe §bhead§r.", from);
+                head = null;
+            }
             return;
         }
 
