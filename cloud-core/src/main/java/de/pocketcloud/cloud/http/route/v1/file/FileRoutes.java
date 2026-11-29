@@ -3,22 +3,22 @@ package de.pocketcloud.cloud.http.route.v1.file;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.cluster.sync.SyncUnit;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.http.annotation.*;
 import de.pocketcloud.cloud.http.exception.HttpException;
 import de.pocketcloud.cloud.http.io.HttpRequest;
 import de.pocketcloud.cloud.http.io.HttpResponse;
-import de.pocketcloud.cloud.cluster.sync.SyncUnit;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.server.CloudServer;
+import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
-import java.util.stream.Stream;
-import de.pocketcloud.cloud.template.Template;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Files of templates (read/write, replicated in a cluster like any local change), of running servers (read only,

@@ -1,5 +1,6 @@
 package de.pocketcloud.cloud.server;
 
+import de.pocketcloud.api.component.player.ICloudPlayer;
 import de.pocketcloud.api.component.server.ICloudServer;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.search.ServerSearchQuery;
@@ -20,7 +21,6 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import de.pocketcloud.api.component.player.ICloudPlayer;
 
 /**
  * Restarts the servers of a template one after another, so the template never runs with fewer servers:

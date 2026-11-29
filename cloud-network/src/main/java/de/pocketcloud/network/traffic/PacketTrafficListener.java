@@ -1,9 +1,9 @@
 package de.pocketcloud.network.traffic;
 
 import de.pocketcloud.api.network.packet.Packet;
+import de.pocketcloud.api.network.traffic.TrafficDirection;
 import io.netty.channel.Channel;
 import org.jetbrains.annotations.Nullable;
-import de.pocketcloud.api.network.traffic.TrafficDirection;
 
 public interface PacketTrafficListener {
 

@@ -4,6 +4,7 @@ import de.pocketcloud.api.network.packet.Packet;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cluster.ClusterManager;
 import de.pocketcloud.cloud.cluster.ClusterModule;
+import de.pocketcloud.cloud.cluster.NodeAlertModule;
 import de.pocketcloud.cloud.cluster.Peer;
 import de.pocketcloud.cloud.cluster.security.packet.NodeCertInstallPacket;
 import de.pocketcloud.cloud.cluster.security.packet.NodeCertInstallResultPacket;
@@ -13,23 +14,22 @@ import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.network.packet.CloudPacket;
 import io.netty.channel.Channel;
 
+import java.awt.Color;
 import java.security.KeyFactory;
 import java.security.KeyPair;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
 import java.security.spec.X509EncodedKeySpec;
-import de.pocketcloud.cloud.cluster.NodeAlertModule;
-import java.awt.Color;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.CompletionException;
 
 /**
  * Renewal of node certificates (cluster spec, phase 7).

@@ -3,12 +3,12 @@ package de.pocketcloud.cloud.cluster;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cluster.scheduling.SchedulingModule;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.server.CloudServer;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 
 /**
  * Picks the node for a new server (head only), cluster spec "Node-Auswahl".

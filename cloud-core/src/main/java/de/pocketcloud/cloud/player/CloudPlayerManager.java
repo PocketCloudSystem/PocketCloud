@@ -1,6 +1,5 @@
 package de.pocketcloud.cloud.player;
 
-import de.pocketcloud.network.packet.impl.PlayerKickPacket;
 import de.pocketcloud.api.CloudAPI;
 import de.pocketcloud.api.component.player.ICloudPlayer;
 import de.pocketcloud.api.component.server.ICloudServer;
@@ -10,6 +9,8 @@ import de.pocketcloud.api.search.ServerSearchQuery;
 import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.console.log.CloudLogger;
+import de.pocketcloud.cloud.server.CloudServer;
+import de.pocketcloud.network.packet.impl.PlayerKickPacket;
 import de.pocketcloud.shared.event.player.PlayerJoinFailedEvent;
 import de.pocketcloud.shared.event.player.PlayerJoinedEvent;
 import de.pocketcloud.shared.event.player.PlayerLeftEvent;
@@ -18,7 +19,6 @@ import de.pocketcloud.shared.network.packet.type.NotificationType;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
-import de.pocketcloud.cloud.server.CloudServer;
 
 public final class CloudPlayerManager implements IWritePlayerProvider {
 

@@ -3,6 +3,7 @@ package de.pocketcloud.cloud.provider;
 import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.cluster.data.ClusterDataProvider;
 import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.cloud.template.group.ServerGroup;
 import de.pocketcloud.common.concurrent.Promise;
@@ -10,7 +11,6 @@ import de.pocketcloud.common.concurrent.Promise;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import de.pocketcloud.cloud.cluster.data.ClusterDataProvider;
 
 public abstract class CloudProvider {
 

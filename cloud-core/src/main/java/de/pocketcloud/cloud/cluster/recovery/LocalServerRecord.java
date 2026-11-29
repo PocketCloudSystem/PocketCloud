@@ -2,10 +2,10 @@ package de.pocketcloud.cloud.cluster.recovery;
 
 import de.pocketcloud.cloud.server.CloudServer;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * A server process this node started, as written to {@code storage/internal/cluster/local-servers.json}.

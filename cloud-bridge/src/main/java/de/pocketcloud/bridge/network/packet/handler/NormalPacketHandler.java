@@ -23,17 +23,17 @@ import de.pocketcloud.shared.event.server.ServerCrashedEvent;
 import de.pocketcloud.shared.event.server.ServerStartFailedEvent;
 import de.pocketcloud.shared.event.server.ServerStopTimedOutEvent;
 import de.pocketcloud.shared.event.server.ServerTimedOutEvent;
+import de.pocketcloud.shared.logging.CloudLogLevelHelper;
 import de.pocketcloud.shared.network.packet.type.NotificationType;
 import de.pocketcloud.shared.network.packet.type.ServerDisconnectReason;
 import de.pocketcloud.shared.network.packet.type.TextType;
+import de.pocketcloud.shared.notification.NotificationHelper;
 import de.pocketcloud.shared.sync.SyncType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import de.pocketcloud.shared.logging.CloudLogLevelHelper;
-import de.pocketcloud.shared.notification.NotificationHelper;
 
 public final class NormalPacketHandler implements PacketListener {
 

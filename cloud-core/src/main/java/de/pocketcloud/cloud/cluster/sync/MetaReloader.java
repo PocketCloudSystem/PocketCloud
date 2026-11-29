@@ -4,6 +4,7 @@ import de.pocketcloud.api.component.group.IServerGroup;
 import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.search.ServerSearchQuery;
 import de.pocketcloud.cloud.PocketCloud;
+import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.provider.CloudJsonProvider;
 import de.pocketcloud.cloud.provider.CloudProvider;
@@ -13,7 +14,6 @@ import de.pocketcloud.cloud.template.group.ServerGroup;
 import de.pocketcloud.cloud.template.group.ServerGroupManager;
 
 import java.util.Objects;
-import de.pocketcloud.cloud.cluster.data.ClusterDataModule;
 
 /**
  * After the JSON provider files (templates.json, groups.json) were replicated: re-reads them and brings

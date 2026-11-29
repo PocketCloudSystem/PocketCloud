@@ -5,9 +5,11 @@ import de.pocketcloud.api.template.TemplateType;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.cluster.storage.LocalTemplateStorage;
 import de.pocketcloud.cloud.cluster.storage.TemplateStorage;
+import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.server.CloudServer;
 import de.pocketcloud.cloud.server.config.IServerProperties;
+import de.pocketcloud.cloud.server.util.ServerSnapshots;
 import de.pocketcloud.cloud.server.util.ServerStartMethods;
 import de.pocketcloud.cloud.server.util.ServerUtils;
 import de.pocketcloud.common.concurrent.Promise;
@@ -30,8 +32,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import static de.pocketcloud.common.util.FileUtils.IO_EXECUTOR;
-import de.pocketcloud.cloud.cluster.sync.TemplateReplicator;
-import de.pocketcloud.cloud.server.util.ServerSnapshots;
 
 /**
  * The node of the machine this cloud process runs on.

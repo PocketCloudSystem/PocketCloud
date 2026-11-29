@@ -2,15 +2,16 @@ package de.pocketcloud.cloud.cluster.sync;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import de.pocketcloud.api.component.template.ITemplate;
 import de.pocketcloud.api.network.packet.Packet;
 import de.pocketcloud.cloud.PocketCloud;
-import de.pocketcloud.cloud.server.RollingRestart;
 import de.pocketcloud.cloud.cluster.ClusterManager;
 import de.pocketcloud.cloud.cluster.ClusterModule;
 import de.pocketcloud.cloud.cluster.Peer;
 import de.pocketcloud.cloud.cluster.storage.TemplateLocks;
 import de.pocketcloud.cloud.cluster.sync.packet.*;
 import de.pocketcloud.cloud.console.log.CloudLogger;
+import de.pocketcloud.cloud.server.RollingRestart;
 import de.pocketcloud.cloud.util.PocketCloudPaths;
 import de.pocketcloud.common.util.FileUtils;
 import de.pocketcloud.network.packet.CloudPacket;
@@ -28,9 +29,8 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.locks.Lock;
-import java.util.function.Function;
-import de.pocketcloud.api.component.template.ITemplate;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Template replication (cluster spec, "Template-Replikation").
