@@ -14,12 +14,12 @@ public final class NumberUtils {
         return formatNumber(number, 0);
     }
 
-    public static float formatNumber(double number, int precision) {
+    public static double formatNumber(double number, int precision) {
         BigDecimal bd = BigDecimal.valueOf(number).setScale(precision, RoundingMode.HALF_UP);
-        return bd.floatValue();
+        return bd.doubleValue();
     }
 
-    public static float formatNumber(double number) {
+    public static double formatNumber(double number) {
         return formatNumber(number, 0);
     }
 }
