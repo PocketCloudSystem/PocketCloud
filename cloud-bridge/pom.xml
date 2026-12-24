@@ -122,6 +122,12 @@
             <artifactId>reflections</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <!-- ================= Provided ================= -->
         <dependency>
             <groupId>org.powernukkitx</groupId>
