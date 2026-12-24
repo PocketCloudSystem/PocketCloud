@@ -19,6 +19,7 @@ import de.pocketcloud.cloud.template.Template;
 import de.pocketcloud.cloud.util.benchmark.Benchmark;
 import de.pocketcloud.common.concurrent.Promise;
 import de.pocketcloud.common.lifecycle.Tickable;
+import de.pocketcloud.common.util.NumberUtils;
 import de.pocketcloud.shared.component.data.CloudServerData;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -553,7 +554,7 @@ public final class CloudServerManager implements Tickable, IWriteServerProvider 
         });
 
         if ((serverPrepareQueue.isEmpty() && serverStartQueue.isEmpty()) || currentTick < tryAgainAt) return;
-        double cpuUsage = PocketCloud.instance().performanceStats().systemCpuUsage();
+        double cpuUsage = NumberUtils.formatNumber(PocketCloud.instance().performanceStats().systemCpuUsage(), 3);
         if (cpuUsage >= 85) {
             CloudLogger.get().warn("Unable to process more server starts due to §chigh CPU load §8(§c{}%§8)§r.", cpuUsage);
             CloudLogger.get().warn("Trying again in 2 seconds. Pending Servers§8: §e{} §8| §a{}", serverPrepareQueue.size(), serverStartQueue.size());
