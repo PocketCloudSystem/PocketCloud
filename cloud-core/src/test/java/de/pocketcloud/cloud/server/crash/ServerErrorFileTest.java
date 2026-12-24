@@ -24,4 +24,13 @@ class ServerErrorFileTest {
         ServerErrorFile.append(file, "third", time);
         assertEquals(5 * 1024 * 1024, Files.size(file));
     }
+
+    @Test
+    void shortensToTheConfiguredDepth() {
+        String error = "message\nexception\n\tat a\n\tat b\n\tat c";
+        assertEquals("message\nexception\n\tat a\n\tat b\n        ... 1 more lines in the error file", ServerErrorFile.shorten(error, 3));
+        assertEquals("message\n        ... 4 more lines in the error file", ServerErrorFile.shorten(error, 0));
+        assertEquals(error, ServerErrorFile.shorten(error, 4));
+        assertEquals(error, ServerErrorFile.shorten(error, -1));
+    }
 }

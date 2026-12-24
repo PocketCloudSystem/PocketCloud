@@ -18,6 +18,9 @@ public final class LogSettingsConfig extends OkaeriConfig implements ICloudConfi
     @Comment({"Whether the debug mode should be enabled"})
     private boolean debugMode = false;
 
+    @Comment({"How many lines of a server error the console shows after its first line, e.g. 3", "-1 shows everything. The complete error is always kept in storage/crashes/server"})
+    private int serverErrorDepth = -1;
+
     @Comment({"The discord webhook configuration"})
     private DiscordWebhookConfiguration discordWebhook = new DiscordWebhookConfiguration();
 
@@ -26,6 +29,11 @@ public final class LogSettingsConfig extends OkaeriConfig implements ICloudConfi
 
     @Override
     public void validate() {
+        if (serverErrorDepth < -1) {
+            CloudLogger.get().warn("Invalid server error depth, using default value -1...");
+            serverErrorDepth = -1;
+        }
+
         discordWebhook.validate();
         playerLogs.validate();
     }
