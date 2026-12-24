@@ -94,7 +94,9 @@ public final class CloudConsole extends Thread implements Tickable {
                     terminal.puts(InfoCmp.Capability.cursor_home);
                     terminal.flush();
 
-                    reader.callWidget(LineReader.REDRAW_LINE);
+                    // also resets the status bar; the prompt is only drawn again by REDISPLAY
+                    reader.callWidget(LineReader.CLEAR_SCREEN);
+                    reader.callWidget(LineReader.REDISPLAY);
                 }
             } catch (Exception _) {}
         }

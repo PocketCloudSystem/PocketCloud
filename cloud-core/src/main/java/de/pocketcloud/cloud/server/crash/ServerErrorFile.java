@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 
 /** Keeps the errors a server logged next to the crash reports, one file per server run. */
 public final class ServerErrorFile {
@@ -27,6 +28,13 @@ public final class ServerErrorFile {
         } catch (IOException e) {
             CloudLogger.get().exception("Unable to write the error file of §b{}§r.", e, server.name());
         }
+    }
+
+    /** Keeps the first line and {@code depth} lines after it, -1 keeps everything. */
+    public static String shorten(String error, int depth) {
+        String[] lines = error.split("\n");
+        if (depth < 0 || lines.length <= depth + 1) return error;
+        return String.join("\n", Arrays.copyOf(lines, depth + 1)) + "\n        ... " + (lines.length - depth - 1) + " more lines in the error file";
     }
 
     static void append(Path path, String error, LocalDateTime time) throws IOException {

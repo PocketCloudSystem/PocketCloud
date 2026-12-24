@@ -13,7 +13,7 @@
     <name>PocketCloud Core</name>
     <artifactId>cloud-core</artifactId>
     <packaging>jar</packaging>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 
     <properties>
         <skipPanel>false</skipPanel>
@@ -46,22 +46,22 @@
         <dependency>
             <groupId>de.pocketcloud</groupId>
             <artifactId>cloud-common</artifactId>
-            <version>${project.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
         <dependency>
             <groupId>de.pocketcloud</groupId>
             <artifactId>cloud-network</artifactId>
-            <version>${project.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
         <dependency>
             <groupId>de.pocketcloud</groupId>
             <artifactId>cloud-api</artifactId>
-            <version>${project.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
         <dependency>
             <groupId>de.pocketcloud</groupId>
             <artifactId>cloud-shared</artifactId>
-            <version>${project.version}</version>
+            <version>${project.parent.version}</version>
         </dependency>
 
         <!-- External -->

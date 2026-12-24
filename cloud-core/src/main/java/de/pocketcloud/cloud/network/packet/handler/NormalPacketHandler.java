@@ -20,8 +20,12 @@ public final class NormalPacketHandler implements PacketListener {
 
     @PacketHandler({ConsoleLogPacket.class})
     public void handle(ConsoleLogPacket packet, ServerClient sender) {
-        sender.server().logger().log(CloudLogLevelHelper.toLogLevel(packet.getLogType()), packet.getMessage());
-        if (packet.getLogType() == LogType.ERROR) ServerErrorFile.append(sender.server(), packet.getMessage());
+        String message = packet.getMessage();
+        if (packet.getLogType() == LogType.ERROR) {
+            ServerErrorFile.append(sender.server(), message);
+            message = ServerErrorFile.shorten(message, PocketCloud.instance().logSettingsConfig().serverErrorDepth());
+        }
+        sender.server().logger().log(CloudLogLevelHelper.toLogLevel(packet.getLogType()), message);
     }
 
     @PacketHandler({CloudNotificationPacket.class})
