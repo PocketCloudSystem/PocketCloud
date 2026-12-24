@@ -17,6 +17,7 @@ import de.pocketcloud.common.config.exception.UnsupportedFileExtensionException;
 import de.pocketcloud.common.config.type.EnvironmentConfigType;
 import org.powernukkitx.Player;
 import org.powernukkitx.Server;
+import org.powernukkitx.plugin.InternalPlugin;
 import org.powernukkitx.plugin.PluginBase;
 
 import java.io.IOException;
@@ -61,13 +62,9 @@ public final class PowerNukkitXPlugin extends PluginBase implements IPlatformPlu
 
     @Override
     public void startTask(Runnable runnable, int delay, int period) {
-        if (period <= 0 && delay > 0) {
-            getServer().getScheduler().scheduleDelayedTask(runnable, delay);
-        } else if (period > 0 && delay <= 0) {
-            getServer().getScheduler().scheduleRepeatingTask(runnable, period);
-        } else {
-            getServer().getScheduler().scheduleDelayedRepeatingTask(runnable, delay, period);
-        }
+        // PowerNukkitX drops every task without an owner as soon as any plugin is disabled (e.g. because its onEnable
+        // failed). This plugin can't be the owner: tasks are already needed in onLoad, when it is not enabled yet.
+        getServer().getScheduler().scheduleDelayedRepeatingTask(InternalPlugin.INSTANCE, runnable, delay, period);
     }
 
     @Override

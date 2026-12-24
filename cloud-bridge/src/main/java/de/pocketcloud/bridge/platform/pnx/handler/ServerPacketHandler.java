@@ -20,11 +20,11 @@ public final class ServerPacketHandler implements PacketListener {
     public void handle(CommandExecuteRequestPacket packet) {
         PNXCloudCommandSender pnxSender = new PNXCloudCommandSender(packet.getId());
         pnxSender.getServer().executeCommand(pnxSender, packet.getCommandLine());
-        pnxSender.getServer().getScheduler().scheduleDelayedTask(() -> packet.sendResponse(CommandExecuteResponsePacket.create(new ServerCommandExecutionResult(
+        CloudBridge.instance().platformPlugin().startTask(() -> packet.sendResponse(CommandExecuteResponsePacket.create(new ServerCommandExecutionResult(
                 packet.getId(),
                 packet.getCommandLine(),
                 pnxSender.getCachedMessages()
-        ))), 20);
+        ))), 20, 0);
     }
 
     @PacketHandler(PlayerTransferPacket.class)
