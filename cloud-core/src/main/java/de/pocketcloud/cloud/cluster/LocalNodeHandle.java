@@ -88,10 +88,6 @@ public final class LocalNodeHandle implements NodeHandle {
                 FileUtils.unlinkFile(logFileLocation);
             }
 
-            if (Files.exists(server.path()) && !server.template().settings().staticServers() && server.template().settings().deleteOnStop()) {
-                FileUtils.removeDirectory(server.path());
-            }
-
             Path bridgePath = PocketCloud.instance().software().bridgeSourceFile((ServerSoftware) server.template().serverSoftware());
             Path bridgeDstPath = server.path().resolve(server.template().serverSoftware().bridge().relativeServerPath());
             if (!Files.isDirectory(bridgeDstPath.getParent())) FileUtils.createDir(bridgeDstPath.getParent());
