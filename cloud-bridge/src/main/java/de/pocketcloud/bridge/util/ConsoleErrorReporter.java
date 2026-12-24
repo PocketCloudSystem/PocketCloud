@@ -42,6 +42,12 @@ public final class ConsoleErrorReporter extends AbstractAppender {
     }
 
     public void uninstall() {
+        // PowerNukkitX logs asynchronously: the error that caused this shutdown may still be on its way here
+        try {
+            Thread.sleep(250);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         context.getRootLogger().removeAppender(this);
         stop();
     }

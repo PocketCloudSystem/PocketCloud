@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +15,7 @@ class ConsoleErrorReporterTest {
 
     @Test
     void reportsErrorsOfEveryLoggerWithStackTrace() {
-        List<String> sent = new ArrayList<>();
+        List<String> sent = new CopyOnWriteArrayList<>(); // PowerNukkitX's log4j2.xml logs on another thread
         ConsoleErrorReporter reporter = new ConsoleErrorReporter(16_000, () -> true, sent::add);
         Logger plugin = LogManager.getLogger("some.other.Plugin");
         reporter.install();
