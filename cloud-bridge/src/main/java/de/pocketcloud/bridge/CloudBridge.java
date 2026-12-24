@@ -22,8 +22,10 @@ import de.pocketcloud.bridge.task.ChangeStatusTask;
 import de.pocketcloud.bridge.task.RequestTimeoutTask;
 import de.pocketcloud.bridge.task.ServerTimeoutTask;
 import de.pocketcloud.bridge.task.UpdatePerformanceStatsTask;
+import de.pocketcloud.bridge.util.ConsoleErrorReporter;
 import de.pocketcloud.bridge.util.ProcessPerformanceStats;
 import de.pocketcloud.common.cache.LocalCache;
+import de.pocketcloud.network.packet.impl.ConsoleLogPacket;
 import de.pocketcloud.network.packet.impl.DisconnectPacket;
 import de.pocketcloud.network.packet.impl.KeepAlivePacket;
 import de.pocketcloud.network.packet.impl.request.ServerHandshakeRequestPacket;
@@ -31,6 +33,7 @@ import de.pocketcloud.network.packet.impl.response.ServerHandshakeResponsePacket
 import de.pocketcloud.network.request.RequestManager;
 import de.pocketcloud.network.traffic.TrafficMonitorManager;
 import de.pocketcloud.shared.event.server.LocalServerReadyEvent;
+import de.pocketcloud.shared.network.packet.type.LogType;
 import de.pocketcloud.shared.network.packet.type.ServerDisconnectReason;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -46,11 +49,12 @@ public final class CloudBridge implements CloudAPI {
     @Getter
     private static CloudBridge instance;
 
-    private VerificationStatus status = VerificationStatus.PENDING;
+    private volatile VerificationStatus status = VerificationStatus.PENDING;
     private final ServiceRegistry registry = new ServiceRegistry();
     private volatile boolean shutdown = false;
     private volatile boolean reconnecting = false;
     private volatile long reconnectDeadline = 0;
+    private final ConsoleErrorReporter errorReporter;
     private final ScheduledExecutorService reconnectExecutor = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "PocketCloud-Reconnect");
         t.setDaemon(true);
@@ -59,6 +63,15 @@ public final class CloudBridge implements CloudAPI {
 
     public CloudBridge(IPlatformPlugin platformPlugin, ILogger logger, IEnvironmentConfig config, NativePlayerAdapter<?> nativePlayerAdapter) {
         instance = this;
+
+        // first of all, so errors of plugins that load before the cloud verified this server are kept, too
+        errorReporter = new ConsoleErrorReporter(
+                Math.min(16_000, config.networkPacketSizeLimit() / 4),
+                () -> status == VerificationStatus.VERIFIED && !reconnecting && network().connected(),
+                // not packet.sendPacket(): it logs a failed send as an error, which would be reported again
+                error -> network().sendPacket(ConsoleLogPacket.create(error, LogType.ERROR))
+        );
+        errorReporter.install();
 
         registry.register(IPlatformPlugin.class, platformPlugin);
         registry.register(ILogger.class, logger);
@@ -110,6 +123,7 @@ public final class CloudBridge implements CloudAPI {
                 platformPlugin.onVerification();
                 logger.info(LanguageKey.INGAME_SERVER_VERIFIED.translate());
                 constructKeepAlive().sendPacket();
+                errorReporter.flush();
                 CloudAPI.instance().events().call(new LocalServerReadyEvent(CloudAPI.instance().servers().current()));
             } else {
                 logger.warn("Cloud responded with verification status '{}', shutting down...", res.getVerificationStatus().name());
@@ -175,6 +189,7 @@ public final class CloudBridge implements CloudAPI {
                 LocalCache.get(RandomCache.class).add(RandomCache.KEY_LAST_KEEP_ALIVE, System.currentTimeMillis());
                 logger().info("Reconnected to the cloud and verified again.");
                 constructKeepAlive().sendPacket();
+                errorReporter.flush();
                 // a restarted cloud knows the servers again (recovery), but not their players
                 platformPlugin().startTask(() -> platformPlugin().resendPlayers(), 1, 0); // on the main thread
             } else {
@@ -202,6 +217,7 @@ public final class CloudBridge implements CloudAPI {
         shutdown = true;
         reconnectExecutor.shutdownNow();
         logger().warn("Plugin has been disabled, shutting down...");
+        errorReporter.uninstall();
         if (network().connected()) DisconnectPacket.create(ServerDisconnectReason.SERVER_SHUTDOWN).sendPacket();
         network().close();
 

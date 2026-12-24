@@ -29,7 +29,7 @@ to the head or the node that runs a server, like the [HTTP API](cluster/http-api
 | Schedules | Scheduled console commands: add with a cron time, remove |
 | Backups | Create, restore (the zips stay on the node: they contain secrets) |
 | Plugins | Cloud plugins of this node: enable, disable |
-| Crashes | Crash reports of servers, per node |
+| Crashes | Crash reports of servers and the errors they logged (`<server>_<uuid>_errors.txt`), per node |
 | Users | Panel users and their permissions (only with `admin`) |
 
 The charts are sampled once a minute by the node you are connected to and kept in memory, so they start empty

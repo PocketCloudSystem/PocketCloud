@@ -6,11 +6,13 @@ import de.pocketcloud.api.network.handler.PacketListener;
 import de.pocketcloud.cloud.PocketCloud;
 import de.pocketcloud.cloud.console.log.CloudLogger;
 import de.pocketcloud.cloud.network.client.ServerClient;
+import de.pocketcloud.cloud.server.crash.ServerErrorFile;
 import de.pocketcloud.network.packet.impl.CloudNotificationPacket;
 import de.pocketcloud.network.packet.impl.ConsoleLogPacket;
 import de.pocketcloud.shared.event.player.PlayerJoinFailedEvent;
 import de.pocketcloud.shared.event.player.PlayerKickedEvent;
 import de.pocketcloud.shared.logging.CloudLogLevelHelper;
+import de.pocketcloud.shared.network.packet.type.LogType;
 
 import java.util.Map;
 
@@ -19,6 +21,7 @@ public final class NormalPacketHandler implements PacketListener {
     @PacketHandler({ConsoleLogPacket.class})
     public void handle(ConsoleLogPacket packet, ServerClient sender) {
         sender.server().logger().log(CloudLogLevelHelper.toLogLevel(packet.getLogType()), packet.getMessage());
+        if (packet.getLogType() == LogType.ERROR) ServerErrorFile.append(sender.server(), packet.getMessage());
     }
 
     @PacketHandler({CloudNotificationPacket.class})
